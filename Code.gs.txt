@@ -1,0 +1,449 @@
+const SHEET_PROJECTS = 'PROJECTS';
+const SHEET_MATERIALS = 'MATERIALS';
+
+// 1. SERVE WEB APP
+function doGet(e) {
+  initializeDatabase();
+  let html = HtmlService.createTemplateFromFile('Index').evaluate();
+  html.setTitle('Master Plan Engineering - Agranusa');
+  html.addMetaTag('viewport', 'width=device-width, initial-scale=1.0');
+  return html;
+}
+
+// 2. INITIALIZE DATABASE
+function initializeDatabase() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  
+  // Sheet PROJECTS
+  let sheetProjects = ss.getSheetByName(SHEET_PROJECTS);
+  const headersProjects = [
+    'Project ID', 'Nama Project', 'Tanggal Master Plan', 'Departemen', 'Tingkat Urgensi', 'Keterangan Project', 'Created At', 'Updated At'
+  ];
+  if (!sheetProjects) {
+    sheetProjects = ss.insertSheet(SHEET_PROJECTS);
+  }
+  // Memaksa Header baris 1 agar selalu akurat dengan urutan sistem (Timpa Header)
+  sheetProjects.getRange(1, 1, 1, headersProjects.length).setValues([headersProjects])
+    .setFontWeight('bold').setBackground('#0f172a').setFontColor('#ffffff');
+  sheetProjects.setFrozenRows(1);
+
+  // Sheet MATERIALS
+  let sheetMaterials = ss.getSheetByName(SHEET_MATERIALS);
+  const headersMaterials = [
+    'Material ID', 'Project ID', 'Nama Material', 'Jumlah', 'Satuan', 'Harga Satuan', 'Total Harga', 'Keterangan', 'Created At', 'Updated At'
+  ];
+  if (!sheetMaterials) {
+    sheetMaterials = ss.insertSheet(SHEET_MATERIALS);
+  }
+  // Memaksa Header baris 1 agar selalu akurat dengan urutan sistem (Timpa Header)
+  sheetMaterials.getRange(1, 1, 1, headersMaterials.length).setValues([headersMaterials])
+    .setFontWeight('bold').setBackground('#0f172a').setFontColor('#ffffff');
+  sheetMaterials.setFrozenRows(1);
+}
+
+// 3. GET DATA FOR DASHBOARD
+function getDashboardData() {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheetProjects = ss.getSheetByName(SHEET_PROJECTS);
+    const sheetMaterials = ss.getSheetByName(SHEET_MATERIALS);
+    
+    const projectsData = sheetProjects.getDataRange().getValues();
+    const materialsData = sheetMaterials.getDataRange().getValues();
+    
+    if (projectsData.length <= 1) return JSON.stringify({ list: [], summary: getEmptySummary() });
+    
+    // Convert materials to objects grouped by Project ID
+    let materialGroups = {};
+    let totalBiayaGlobal = 0;
+    let highUrgencyGlobal = 0;
+    let validMaterialCount = 0;
+    
+    // Hitung Urgensi dari Sheet Project
+    for (let i = 1; i < projectsData.length; i++) {
+      if (!projectsData[i][0]) continue; // ANTI-LAG: Skip baris kosong
+      let urgensi = Number(projectsData[i][4]) || 0; // Kolom ke-5 (Index 4) -> Tingkat Urgensi
+      if (urgensi >= 9) highUrgencyGlobal++;
+    }
+    
+    for (let i = 1; i < materialsData.length; i++) {
+      let row = materialsData[i];
+      if (!row[1]) continue; // ANTI-LAG: Skip baris kosong
+      
+      validMaterialCount++;
+      let pId = row[1]; // Project ID
+      let totalHarga = Number(row[6]) || 0;
+      
+      if (!materialGroups[pId]) {
+        materialGroups[pId] = { count: 0, totalCost: 0 };
+      }
+      
+      materialGroups[pId].count++;
+      materialGroups[pId].totalCost += totalHarga;
+      totalBiayaGlobal += totalHarga;
+    }
+    
+    let list = [];
+    for (let i = 1; i < projectsData.length; i++) {
+      let row = projectsData[i];
+      if (!row[0]) continue; // ANTI-LAG: Skip baris kosong
+      
+      let pId = row[0];
+      let matInfo = materialGroups[pId] || { count: 0, totalCost: 0 };
+      
+      // FIX: Konversi Date Object ke String agar tidak crash
+      let dateValue = row[2]; // Index 2 -> Tanggal Master Plan
+      if (dateValue instanceof Date) {
+         dateValue = Utilities.formatDate(dateValue, Session.getScriptTimeZone(), "yyyy-MM-dd");
+      }
+      
+      list.push({
+        'Project ID': pId,
+        'Nama Project': row[1],
+        'Tanggal Master Plan': dateValue,
+        'Total Material': matInfo.count,
+        'Estimasi Biaya': matInfo.totalCost,
+        'Urgensi Tertinggi': Number(row[4]) || 0 
+      });
+    }
+    
+    list.reverse(); // Sort list by Created At descending
+    
+    // ANTI-HANG: Kirim sebagai JSON String murni agar transfer instan
+    return JSON.stringify({
+      list: list,
+      summary: {
+        totalProject: list.length,
+        totalItem: validMaterialCount,
+        totalBiaya: totalBiayaGlobal,
+        highUrgencyCount: highUrgencyGlobal
+      }
+    });
+  } catch (error) {
+    throw new Error("Gagal mengambil data: " + error.message);
+  }
+}
+
+function getEmptySummary() {
+  return { totalProject: 0, totalItem: 0, totalBiaya: 0, highUrgencyCount: 0 };
+}
+
+// 4. SAVE MASTER PLAN (UPDATED TO HANDLE EDIT)
+function saveMasterPlan(payload) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheetProjects = ss.getSheetByName(SHEET_PROJECTS);
+    const sheetMaterials = ss.getSheetByName(SHEET_MATERIALS);
+    
+    const project = payload.project;
+    const materials = payload.materials;
+    const existingProjectId = payload.projectId; // ID Project jika sedang mode Edit
+    
+    if (!project.namaProject || materials.length === 0) {
+      throw new Error("Data project atau material kosong.");
+    }
+    
+    const timestamp = new Date();
+    let projectId = existingProjectId;
+    
+    if (projectId) {
+      // MODE EDIT: Update Project Row
+      const pData = sheetProjects.getDataRange().getValues();
+      let pRowIndex = -1;
+      for (let i = 1; i < pData.length; i++) {
+        if (pData[i][0] === projectId) {
+          pRowIndex = i + 1;
+          break;
+        }
+      }
+      
+      if (pRowIndex !== -1) {
+        sheetProjects.getRange(pRowIndex, 2).setValue(project.namaProject.toUpperCase());
+        sheetProjects.getRange(pRowIndex, 3).setValue(project.tanggal); // Kolom 3: Tanggal Master Plan
+        sheetProjects.getRange(pRowIndex, 4).setValue('Engineering Dept.'); // Kolom 4: Departemen
+        sheetProjects.getRange(pRowIndex, 5).setValue(project.urgensi); // Kolom 5: Tingkat Urgensi
+        sheetProjects.getRange(pRowIndex, 6).setValue(project.keterangan || '-'); // Kolom 6: Keterangan
+        sheetProjects.getRange(pRowIndex, 8).setValue(timestamp); // Updated At (Kolom ke-8)
+      } else {
+        throw new Error("Project tidak ditemukan untuk diupdate.");
+      }
+      
+      // Hapus material lama
+      const mData = sheetMaterials.getDataRange().getValues();
+      for (let i = mData.length - 1; i >= 1; i--) {
+        if (mData[i][1] === projectId) {
+          sheetMaterials.deleteRow(i + 1);
+        }
+      }
+    } else {
+      // MODE CREATE: Simpan Project Baru
+      projectId = 'PRJ-' + Utilities.getUuid().substring(0, 8).toUpperCase();
+      sheetProjects.appendRow([
+        projectId,
+        project.namaProject.toUpperCase(),
+        project.tanggal,
+        'Engineering Dept.', 
+        project.urgensi, 
+        project.keterangan || '-',
+        timestamp,
+        timestamp
+      ]);
+    }
+    
+    // Simpan Materials Batch (Berlaku untuk Create & Edit)
+    let materialRows = [];
+    materials.forEach(mat => {
+      if (mat.nama && mat.nama.trim() !== '' && mat.jumlah > 0 && mat.harga >= 0) {
+        let matId = 'MAT-' + Utilities.getUuid().substring(0, 8).toUpperCase();
+        let totalHarga = Number(mat.jumlah) * Number(mat.harga);
+        
+        // Pastikan jika keterangan kosong, otomatis terisi "tidak terisi"
+        let ketMat = mat.keterangan && mat.keterangan.trim() !== '' ? mat.keterangan : 'tidak terisi';
+        
+        materialRows.push([
+          matId,
+          projectId,
+          mat.nama,
+          mat.jumlah,
+          mat.satuan,
+          mat.harga,
+          totalHarga,
+          ketMat,
+          timestamp,
+          timestamp
+        ]);
+      }
+    });
+    
+    if (materialRows.length > 0) {
+      sheetMaterials.getRange(sheetMaterials.getLastRow() + 1, 1, materialRows.length, materialRows[0].length).setValues(materialRows);
+    } else {
+       if (!existingProjectId) {
+         // Rollback Project if no valid materials (hanya saat Create)
+         sheetProjects.deleteRow(sheetProjects.getLastRow());
+       }
+       SpreadsheetApp.flush();
+       throw new Error("Tidak ada satupun material yang valid untuk disimpan.");
+    }
+    
+    // Memaksa Google Sheet untuk langsung merekam data
+    SpreadsheetApp.flush();
+    
+    // PANGGIL FUNGSI PERAPIH DATABASE OTOMATIS
+    tidyUpDatabase(sheetProjects, sheetMaterials);
+    
+    let msg = existingProjectId ? "Master Plan berhasil diperbarui!" : "Master Plan berhasil disimpan!";
+    return JSON.stringify({ success: true, message: msg });
+  } catch (error) {
+    return JSON.stringify({ success: false, message: error.message });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// FUNGSI BARU: Merapikan kolom Google Sheets otomatis (Auto-fit & Alignment)
+function tidyUpDatabase(sheetProjects, sheetMaterials) {
+  try {
+    // 1. Rapikan Sheet Projects
+    if (sheetProjects && sheetProjects.getLastRow() > 1) {
+      const maxRowP = sheetProjects.getLastRow();
+      const maxColP = sheetProjects.getLastColumn();
+      
+      // Auto-resize lebar kolom sesuai panjang isi teksnya
+      sheetProjects.autoResizeColumns(1, maxColP);
+      
+      // Rata Tengah (Center) untuk Kolom C (Tanggal), D (Departemen), E (Urgensi)
+      sheetProjects.getRange(2, 3, maxRowP - 1, 3).setHorizontalAlignment('center'); 
+      // Rata Tengah untuk Kolom G (Created At), H (Updated At)
+      sheetProjects.getRange(2, 7, maxRowP - 1, 2).setHorizontalAlignment('center');
+      
+      // Vertikal Tengah untuk semua sel agar rapi
+      sheetProjects.getRange(2, 1, maxRowP - 1, maxColP).setVerticalAlignment('middle');
+    }
+    
+    // 2. Rapikan Sheet Materials
+    if (sheetMaterials && sheetMaterials.getLastRow() > 1) {
+      const maxRowM = sheetMaterials.getLastRow();
+      const maxColM = sheetMaterials.getLastColumn();
+      
+      // Auto-resize lebar kolom sesuai panjang isi teksnya
+      sheetMaterials.autoResizeColumns(1, maxColM);
+      
+      // Rata Tengah (Center) untuk Kolom D (Jumlah) dan E (Satuan)
+      sheetMaterials.getRange(2, 4, maxRowM - 1, 2).setHorizontalAlignment('center');
+      
+      // Vertikal Tengah untuk semua sel
+      sheetMaterials.getRange(2, 1, maxRowM - 1, maxColM).setVerticalAlignment('middle');
+    }
+  } catch (e) {
+    // Abaikan jika terjadi error styling agar tidak mengganggu proses simpan utama
+    console.log("Gagal merapikan database: " + e.message);
+  }
+}
+
+// 5. GET PROJECT DETAIL
+function getProjectDetail(projectId) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  
+  // Get Project Info
+  const sheetProjects = ss.getSheetByName(SHEET_PROJECTS);
+  const projData = sheetProjects.getDataRange().getValues();
+  let projectInfo = null;
+  
+  for(let i=1; i<projData.length; i++) {
+    if (!projData[i][0]) continue; // ANTI-LAG
+    if(projData[i][0] === projectId) {
+      let dateValue = projData[i][2]; // Index 2 (Tanggal)
+      if (dateValue instanceof Date) {
+        dateValue = Utilities.formatDate(dateValue, Session.getScriptTimeZone(), "yyyy-MM-dd");
+      }
+      
+      projectInfo = {
+        'Project ID': projData[i][0],
+        'Nama Project': projData[i][1],
+        'Tanggal': dateValue,
+        'Departemen': projData[i][3],
+        'Urgensi': projData[i][4],
+        'Keterangan': projData[i][5]
+      };
+      break;
+    }
+  }
+  
+  if(!projectInfo) throw new Error("Project tidak ditemukan.");
+  
+  // Get Materials Info (Menggunakan indeks absolut untuk mencegah pergeseran kolom)
+  const sheetMaterials = ss.getSheetByName(SHEET_MATERIALS);
+  const matData = sheetMaterials.getDataRange().getValues();
+  let materials = [];
+  
+  for(let i=1; i<matData.length; i++) {
+    if (!matData[i][1]) continue; // ANTI-LAG
+    if(matData[i][1] === projectId) {
+      
+      let ketValue = matData[i][7]; // Index 7 (Kolom ke-8) PASTI Keterangan Material
+      
+      // Jika mendeteksi salah baca berupa Tanggal (karena pergeseran lama) atau kosong, set "tidak terisi"
+      if (ketValue instanceof Date || !ketValue || ketValue.toString().trim() === '' || ketValue === '-') {
+        ketValue = 'tidak terisi';
+      }
+
+      materials.push({
+        'Material ID': matData[i][0],
+        'Project ID': matData[i][1],
+        'Nama Material': matData[i][2],
+        'Jumlah': matData[i][3],
+        'Satuan': matData[i][4],
+        'Harga Satuan': matData[i][5],
+        'Total Harga': matData[i][6],
+        'Keterangan': ketValue
+      });
+    }
+  }
+  
+  return JSON.stringify({ project: projectInfo, materials: materials });
+}
+
+// 6. DELETE PROJECT
+function deleteProject(projectId) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    
+    // Delete Project
+    const sheetProjects = ss.getSheetByName(SHEET_PROJECTS);
+    const pData = sheetProjects.getDataRange().getValues();
+    let pDeleted = false;
+    for (let i = pData.length - 1; i >= 1; i--) {
+      if (pData[i][0] === projectId) {
+        sheetProjects.deleteRow(i + 1);
+        pDeleted = true;
+        break;
+      }
+    }
+    
+    if(!pDeleted) return { success: false, message: "Project tidak ditemukan." };
+    
+    // Delete Materials
+    const sheetMaterials = ss.getSheetByName(SHEET_MATERIALS);
+    const mData = sheetMaterials.getDataRange().getValues();
+    for (let i = mData.length - 1; i >= 1; i--) {
+      if (mData[i][1] === projectId) {
+        sheetMaterials.deleteRow(i + 1);
+      }
+    }
+    
+    // Memaksa Google Sheet merekam penghapusan seketika
+    SpreadsheetApp.flush();
+    
+    return JSON.stringify({ success: true, message: "Project berhasil dihapus." });
+  } catch (error) {
+    return JSON.stringify({ success: false, message: error.message });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// 7. GET PROJECT LIST FOR PDF
+function getProjectList() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_PROJECTS);
+  const data = sheet.getDataRange().getValues();
+  
+  if (data.length <= 1) return [];
+  
+  let projects = [];
+  for(let i = 1; i < data.length; i++) {
+    projects.push({ id: data[i][0], name: data[i][1] });
+  }
+  
+  return projects.sort((a,b) => a.name.localeCompare(b.name));
+}
+
+// 8. GENERATE PDF
+function generateMasterPlanPDF(projectId) {
+  try {
+    const detailsStr = getProjectDetail(projectId);
+    const details = JSON.parse(detailsStr);
+    const project = details.project;
+    const materials = details.materials;
+    
+    if (materials.length === 0) throw new Error("Tidak ada data material untuk project ini.");
+    
+    let totalBiaya = 0;
+    materials.forEach(m => totalBiaya += Number(m['Total Harga']));
+    
+    const template = HtmlService.createTemplateFromFile('PDF_Template');
+    template.projectName = project['Nama Project'];
+    template.date = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "dd MMMM yyyy");
+    template.docNumber = project['Project ID'];
+    template.projectUrgensi = project['Urgensi'] || '-';
+    template.projectDepartemen = project['Departemen'] || 'Engineering Dept.';
+    template.projectKeterangan = project['Keterangan'] && project['Keterangan'] !== '-' ? project['Keterangan'] : '-';
+    
+    let urg = Number(project['Urgensi']) || 0;
+    template.urgClass = urg >= 8 ? 'urg-high' : (urg >= 5 ? 'urg-med' : 'urg-low');
+    
+    template.items = materials;
+    template.totalItem = materials.length;
+    template.totalBiaya = totalBiaya;
+    
+    const htmlOutput = template.evaluate();
+    const blob = htmlOutput.getAs(MimeType.PDF);
+    
+    // FIX: Menggunakan String() agar jika nama project berupa angka tidak error
+    const safeProjectName = String(project['Nama Project']).replace(/[^a-zA-Z0-9]/g, '_');
+    
+    blob.setName(`MASTER_PLAN_${safeProjectName}_${Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd")}.pdf`);
+    
+    const base64 = Utilities.base64Encode(blob.getBytes());
+    return JSON.stringify({ success: true, base64: base64, filename: blob.getName() });
+  } catch (error) {
+    return JSON.stringify({ success: false, message: error.message });
+  }
+}

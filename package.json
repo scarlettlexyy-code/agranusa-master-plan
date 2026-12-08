@@ -1,0 +1,10 @@
+{
+  "name": "agranusa-master-plan",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Master Plan Engineering - Agranusa Signature Villa",
+  "scripts": {
+    "dev": "npx vercel dev",
+    "build": "echo \"Static & Serverless build ready\""
+  }
+}

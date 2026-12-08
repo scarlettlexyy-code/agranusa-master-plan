@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    /* Styling khusus untuk mensimulasikan kertas A4 Landscape di layar web */
+    body {
+      background-color: #525659; /* Warna latar belakang pembaca PDF */
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+    }
+    
+    .kertas-a4 {
+      width: 297mm; /* Lebar A4 Landscape */
+      min-height: 210mm; /* Tinggi A4 Landscape */
+      background-color: #ffffff;
+      padding: 20mm; /* Margin sesuai template Anda */
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; 
+      color: #333333; 
+      font-size: 11px;
+      box-sizing: border-box;
+    }
+
+    /* --- GAYA DARI TEMPLATE PDF ASLI --- */
+    .header { 
+      width: 100%; 
+      text-align: center;
+      margin-bottom: 25px;
+    }
+    .company-name {
+      margin: 0 0 8px 0;
+      font-size: 22px;
+      color: #d4af37; /* Warna Gold Agranusa */
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      font-weight: bold;
+    }
+    .header h2 { 
+      margin: 0; 
+      font-size: 12px; 
+      color: #666666; 
+      font-weight: 300;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+    
+    .info-container {
+      width: 100%;
+      border-top: 1px solid #d4af37;
+      border-bottom: 1px solid #d4af37;
+      padding: 12px 0;
+      margin-bottom: 30px;
+    }
+    .info-table { width: 100%; }
+    .info-table td { padding: 4px 8px; vertical-align: top; }
+    .info-label { 
+      width: 130px; font-weight: 600; color: #888888; 
+      text-transform: uppercase; font-size: 9px; letter-spacing: 1px;
+    }
+    .info-value { font-weight: bold; color: #1a1a1a; }
+    
+    .data-table { 
+      width: 100%; border-collapse: collapse; margin-bottom: 30px; 
+    }
+    .data-table th { 
+      background-color: #fafafa; color: #555555; padding: 12px 8px; 
+      border-bottom: 2px solid #d4af37; font-size: 10px;
+      text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px;
+    }
+    .data-table td { 
+      padding: 12px 8px; border-bottom: 1px solid #eeeeee; color: #444444;
+    }
+    .total-row td { 
+      font-weight: bold; color: #1a1a1a;
+      border-top: 2px solid #d4af37; border-bottom: 2px solid #d4af37;
+      padding: 15px 8px; font-size: 12px;
+    }
+    
+    .urg-high { color: #dc2626; } /* Red */
+  </style>
+</head>
+<body>
+
+  <!-- KERTAS SIMULASI -->
+  <div class="kertas-a4">
+    
+    <div class="header">
+      <h1 class="company-name">Agranusa Signature Villa</h1>
+      <h2>Master Plan Material &mdash; Engineering Dept.</h2>
+    </div>
+
+    <div class="info-container">
+      <table class="info-table" cellpadding="0" cellspacing="0" width="100%">
+        <tr>
+          <td width="15%" class="info-label">Nama Project</td>
+          <td width="40%" class="info-value">: RENOVASI PUMP ROOM & FILTER</td>
+          <td width="15%" class="info-label" align="right">No. Dokumen&nbsp;&nbsp;</td>
+          <td width="30%" class="info-value">: PRJ-E6D5AA78</td>
+        </tr>
+        <tr>
+          <td class="info-label">Keterangan</td>
+          <td class="info-value">: Pipa utama mengalami kebocoran parah.</td>
+          <td class="info-label" align="right">Tanggal Cetak&nbsp;&nbsp;</td>
+          <td class="info-value">: 05 November 2026</td>
+        </tr>
+        <tr>
+          <td class="info-label">Tingkat Urgensi</td>
+          <td class="info-value urg-high">: 9/10</td>
+          <td colspan="2"></td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- MENGGUNAKAN ATRIBUT ALIGN UNTUK MEMAKSA MESIN PDF GOOGLE LURUS -->
+    <table class="data-table" cellpadding="10" cellspacing="0" width="100%">
+      <thead>
+        <tr>
+          <th width="5%" align="center" valign="middle">No</th>
+          <th width="30%" align="left" valign="middle">Deskripsi Material</th>
+          <th width="8%" align="center" valign="middle">Qty</th>
+          <th width="12%" align="center" valign="middle">Satuan</th>
+          <th width="15%" align="right" valign="middle">Harga Satuan</th>
+          <th width="15%" align="right" valign="middle">Total Harga</th>
+          <th width="15%" align="left" valign="middle">Keterangan</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td align="center" valign="middle">1</td>
+          <td align="left" valign="middle">Pipa PVC AW 3 Inch (Wavin)</td>
+          <td align="center" valign="middle">4</td>
+          <td align="center" valign="middle">Batang</td>
+          <td align="right" valign="middle">Rp 120.000</td>
+          <td align="right" valign="middle">Rp 480.000</td>
+          <td align="left" valign="middle">Untuk saluran utama</td>
+        </tr>
+        <tr>
+          <td align="center" valign="middle">2</td>
+          <td align="left" valign="middle">Lem Pipa PVC TruGlue</td>
+          <td align="center" valign="middle">2</td>
+          <td align="center" valign="middle">Can</td>
+          <td align="right" valign="middle">Rp 45.000</td>
+          <td align="right" valign="middle">Rp 90.000</td>
+          <td align="left" valign="middle">tidak terisi</td>
+        </tr>
+        <tr>
+          <td align="center" valign="middle">3</td>
+          <td align="left" valign="middle">Semen Gresik 40kg</td>
+          <td align="center" valign="middle">1</td>
+          <td align="center" valign="middle">Sak</td>
+          <td align="right" valign="middle">Rp 65.000</td>
+          <td align="right" valign="middle">Rp 65.000</td>
+          <td align="left" valign="middle">Menutup bobokan</td>
+        </tr>
+        <tr>
+          <td align="center" valign="middle">4</td>
+          <td align="left" valign="middle">Stop Kontak Broco</td>
+          <td align="center" valign="middle">3</td>
+          <td align="center" valign="middle">Pcs</td>
+          <td align="right" valign="middle">Rp 18.000</td>
+          <td align="right" valign="middle">Rp 54.000</td>
+          <td align="left" valign="middle">Area basah</td>
+        </tr>
+        <tr class="total-row">
+          <td colspan="4" align="right" valign="middle" style="color: #666; font-size: 10px; padding-right: 20px;">
+            TOTAL ITEM: 4
+          </td>
+          <td align="right" valign="middle" style="text-transform: uppercase; font-size: 10px; color: #888;">
+            Total Estimasi Biaya
+          </td>
+          <td align="right" valign="middle">Rp 689.000</td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Master Plan Engineering - Agranusa Signature Villa</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: '#0f172a',
+            gold: '#d4af37',
+            lightgold: '#fef9c3',
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+    
+    /* Scrollbar Styling */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f1f1; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    
+    .glass-card {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    }
+    
+    /* Loader */
+    .loader {
+      border: 3px solid #f3f3f3;
+      border-radius: 50%;
+      border-top: 3px solid #d4af37;
+      width: 24px;
+      height: 24px;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    /* For Sidebar transition */
+    #sidebar { transition: transform 0.3s ease-in-out; }
+    
+    /* Input Styling specifically for form rows */
+    .row-input {
+      @apply w-full bg-transparent outline-none text-gray-800 text-sm;
+    }
+    
+    /* Responsive Table/Cards styles */
+    @media (max-width: 768px) {
+        .mobile-card-label::before {
+            content: attr(data-label);
+            @apply block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1;
+        }
+    }
+  </style>
+</head>
+<body class="text-slate-800 flex h-screen overflow-hidden">
+
+  <!-- Mobile Sidebar Overlay -->
+  <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/50 z-40 hidden md:hidden"></div>
+
+  <!-- Sidebar Navigation -->
+  <aside id="sidebar" class="w-64 bg-navy text-white flex flex-col fixed md:relative h-full z-50 transform -translate-x-full md:translate-x-0">
+    <div class="p-6 border-b border-slate-700 flex justify-between items-center">
+      <div>
+        <h1 class="text-xl font-bold tracking-wider text-gold">AGRANUSA</h1>
+        <p class="text-xs text-slate-400 uppercase tracking-widest mt-1">Signature Villa</p>
+      </div>
+      <button onclick="toggleSidebar()" class="md:hidden text-white text-xl"><i class="fa-solid fa-times"></i></button>
+    </div>
+    
+    <div class="px-6 py-4">
+      <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4">Engineering Dept</p>
+      <nav class="space-y-2">
+        <a href="#" onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn flex items-center gap-3 px-4 py-3 bg-gold/10 text-gold rounded-xl transition font-medium">
+          <i class="fa-solid fa-chart-pie w-5"></i> Dashboard
+        </a>
+        <a href="#" onclick="switchTab('form')" id="nav-form" class="nav-btn flex items-center gap-3 px-4 py-3 hover:bg-slate-800 text-slate-300 rounded-xl transition font-medium">
+          <i class="fa-solid fa-file-pen w-5"></i> Buat Master Plan
+        </a>
+      </nav>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="flex-1 flex flex-col h-full relative overflow-hidden">
+    
+    <!-- Top Header -->
+    <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 md:px-8 shadow-sm z-10">
+      <div class="flex items-center gap-4">
+        <button onclick="toggleSidebar()" class="md:hidden text-slate-600 text-xl"><i class="fa-solid fa-bars"></i></button>
+        <h2 id="pageTitle" class="text-lg md:text-xl font-bold text-navy">Dashboard</h2>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 border border-slate-200">
+          <i class="fa-solid fa-user-gear"></i>
+        </div>
+      </div>
+    </header>
+
+    <!-- Scrollable Content Area -->
+    <div class="flex-1 overflow-y-auto p-4 md:p-8 bg-slate-50/50 pb-24 md:pb-8" id="mainScrollArea">
+      
+      <!-- ================= DASHBOARD VIEW ================= -->
+      <div id="view-dashboard" class="view-section">
+        
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-6 mb-8">
+          <div class="glass-card rounded-2xl p-4 md:p-5 border border-slate-100 relative overflow-hidden group">
+            <div class="absolute top-0 right-0 p-4 opacity-10 transform translate-x-2 -translate-y-2 group-hover:scale-110 transition"><i class="fa-solid fa-folder-open text-5xl text-navy"></i></div>
+            <p class="text-xs md:text-sm text-slate-500 font-medium mb-1 relative z-10">Total Project</p>
+            <h3 class="text-xl md:text-3xl font-bold text-navy relative z-10" id="sumProject">0</h3>
+          </div>
+          
+          <div class="glass-card rounded-2xl p-4 md:p-5 border border-slate-100 relative overflow-hidden group">
+            <div class="absolute top-0 right-0 p-4 opacity-10 transform translate-x-2 -translate-y-2 group-hover:scale-110 transition"><i class="fa-solid fa-boxes-stacked text-5xl text-navy"></i></div>
+            <p class="text-xs md:text-sm text-slate-500 font-medium mb-1 relative z-10">Total Material</p>
+            <h3 class="text-xl md:text-3xl font-bold text-navy relative z-10" id="sumMaterial">0</h3>
+          </div>
+          
+          <div class="glass-card rounded-2xl p-4 md:p-5 border border-slate-100 relative overflow-hidden group col-span-2 md:col-span-1">
+            <div class="absolute top-0 right-0 p-4 opacity-10 transform translate-x-2 -translate-y-2 group-hover:scale-110 transition"><i class="fa-solid fa-wallet text-5xl text-navy"></i></div>
+            <p class="text-xs md:text-sm text-slate-500 font-medium mb-1 relative z-10">Total Estimasi Biaya</p>
+            <h3 class="text-xl md:text-2xl font-bold text-gold relative z-10" id="sumBiaya">Rp 0</h3>
+          </div>
+
+          <div class="glass-card rounded-2xl p-4 md:p-5 border border-slate-100 relative overflow-hidden group col-span-2 md:col-span-1 bg-red-50 border-red-100">
+             <div class="absolute top-0 right-0 p-4 opacity-10 transform translate-x-2 -translate-y-2 group-hover:scale-110 transition text-red-500"><i class="fa-solid fa-fire text-5xl"></i></div>
+            <p class="text-xs md:text-sm text-red-500 font-medium mb-1 relative z-10">Project High Urgency (9-10)</p>
+            <h3 class="text-xl md:text-3xl font-bold text-red-600 relative z-10" id="sumUrgency">0</h3>
+          </div>
+        </div>
+
+        <!-- Project List -->
+        <div class="glass-card rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white">
+            <h3 class="text-lg font-bold text-navy">Daftar Master Plan</h3>
+            <div class="flex gap-2 w-full md:w-auto">
+              <button onclick="loadDashboard()" class="p-2 md:px-4 md:py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg transition flex items-center justify-center flex-1 md:flex-none">
+                <i class="fa-solid fa-rotate-right md:mr-2"></i> <span class="hidden md:inline">Refresh</span>
+              </button>
+            </div>
+          </div>
+          
+          <div class="p-0 md:p-0 bg-slate-50/50">
+            <!-- Loading State -->
+            <div id="tableLoading" class="p-10 flex flex-col items-center justify-center text-slate-400">
+              <div class="loader mb-3"></div>
+              <p>Memuat data...</p>
+            </div>
+            
+            <!-- Data Container -->
+            <div id="tableContainer" class="hidden">
+              
+              <!-- Desktop Table Header -->
+              <div class="hidden md:grid grid-cols-[150px_1fr_120px_100px_150px_100px_150px] gap-4 px-6 py-4 bg-slate-100 text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                <div>Tanggal</div>
+                <div>Nama Project</div>
+                <div class="text-center">Jml Material</div>
+                <div class="text-center">Urgensi</div>
+                <div class="text-right">Total Biaya</div>
+                <div class="text-center">ID Project</div>
+                <div class="text-center">Aksi</div>
+              </div>
+
+              <!-- List Body -->
+              <div id="projectListBody" class="flex flex-col md:block">
+                <!-- Rows will be injected here -->
+              </div>
+              
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= FORM VIEW ================= -->
+      <div id="view-form" class="view-section hidden max-w-6xl mx-auto">
+        
+        <form id="masterPlanForm" onsubmit="event.preventDefault(); submitForm();">
+          
+          <!-- PROJECT HEADER CARD -->
+          <div class="glass-card rounded-2xl border border-slate-100 shadow-sm p-5 md:p-8 mb-6 bg-white">
+            <h3 class="text-lg font-bold text-navy mb-5 flex items-center border-b border-slate-100 pb-3"><i class="fa-solid fa-folder-plus text-navy mr-3"></i>Informasi Project</h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6">
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Nama Project/Pekerjaan <span class="text-red-500">*</span></label>
+                <input type="text" id="p_nama" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-navy focus:border-navy outline-none transition text-sm text-navy font-medium" placeholder="Contoh: Renovasi Pump Room">
+              </div>
+              
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Tanggal</label>
+                  <input type="date" id="p_tanggal" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-navy outline-none transition text-sm text-navy">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Urgensi (1-10) <span class="text-red-500">*</span></label>
+                  <select id="p_urgensi" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-navy outline-none transition text-sm font-medium">
+                    <option value="1">1 - Sangat Rendah</option>
+                    <option value="3">3 - Rendah</option>
+                    <option value="5" selected>5 - Sedang</option>
+                    <option value="7">7 - Tinggi</option>
+                    <option value="9">9 - Sangat Tinggi</option>
+                    <option value="10">10 - Kritis/Darurat</option>
+                  </select>
+                </div>
+              </div>
+              
+              <div class="md:col-span-2">
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Catatan/Keterangan Project</label>
+                <textarea id="p_keterangan" rows="2" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-navy outline-none transition text-sm resize-none" placeholder="Opsional..."></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- MATERIAL TABLE CARD -->
+          <div class="glass-card rounded-2xl border border-slate-100 shadow-sm bg-white overflow-hidden mb-6">
+            <div class="p-5 md:p-6 bg-white">
+              
+              <div class="flex flex-row justify-between items-center border-b border-slate-100 pb-4 mb-4 gap-4">
+                <h3 class="text-lg font-bold text-navy flex items-center"><i class="fa-solid fa-list-check text-navy mr-3"></i>Rincian Material</h3>
+                <button type="button" onclick="addMaterialRow()" class="px-4 py-2 md:py-2.5 bg-navy text-white rounded-xl shadow-md hover:bg-slate-800 text-xs md:text-sm font-semibold transition flex items-center gap-2">
+                  <i class="fa-solid fa-plus text-gold"></i> <span class="hidden md:inline">Tambah Baris</span>
+                </button>
+              </div>
+              
+              <!-- Desktop Header: minmax(300px, 6fr) untuk Nama Material yang lega dan dinamis -->
+              <div class="hidden md:grid grid-cols-[40px_minmax(300px,6fr)_70px_85px_120px_120px_minmax(120px,2fr)_40px] gap-2 px-3 py-2 bg-slate-50 text-slate-500 text-xs uppercase tracking-wider font-semibold border-b border-slate-200">
+                <div class="text-center mt-1">No</div>
+                <div>Nama Material</div>
+                <div class="text-center">Qty</div>
+                <div>Satuan</div>
+                <div class="text-right">Harga (Rp)</div>
+                <div class="text-right">Total (Rp)</div>
+                <div>Keterangan</div>
+                <div></div>
+              </div>
+
+              <!-- Rows Container -->
+              <div id="materialRows" class="flex flex-col gap-4 md:gap-0 mt-2 md:mt-0">
+                <!-- Javascript will inject rows here -->
+              </div>
+              
+            </div>
+            
+            <!-- Summary Footer -->
+            <div class="bg-slate-50 p-5 md:p-6 border-t border-slate-200 flex flex-col md:flex-row justify-between items-center gap-4">
+              <div class="flex gap-6 text-sm">
+                <div><span class="text-slate-500">Total Jenis Material:</span> <span id="lblTotalJenis" class="font-bold text-navy text-lg ml-1">0</span></div>
+              </div>
+              <div class="text-right w-full md:w-auto bg-white md:bg-transparent p-4 md:p-0 rounded-xl md:rounded-none border border-slate-200 md:border-none shadow-sm md:shadow-none">
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Estimasi Total Biaya Project</p>
+                <h2 id="lblTotalBiaya" class="text-2xl md:text-3xl font-bold text-gold">Rp 0</h2>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Sticky Action Buttons (Bottom) -->
+          <div class="fixed md:static bottom-0 left-0 w-full md:w-auto p-4 md:p-0 bg-white md:bg-transparent border-t border-slate-200 md:border-none z-30 flex gap-3 justify-end shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] md:shadow-none">
+            <button type="button" onclick="initForm()" class="flex-1 md:flex-none px-6 py-3 md:py-3.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl transition font-medium text-sm">Reset</button>
+            <button type="submit" id="btnSubmit" class="flex-[2] md:flex-none px-8 py-3 md:py-3.5 bg-gold hover:bg-yellow-600 text-white rounded-xl shadow-lg shadow-gold/30 transition font-bold text-sm flex items-center justify-center gap-2">
+              <i class="fa-solid fa-save"></i> Simpan Master Plan
+            </button>
+          </div>
+          
+        </form>
+      </div>
+      
+    </div>
+  </main>
+
+  <!-- ================= MODAL DETAIL & PDF ================= -->
+  <div id="detailModal" class="fixed inset-0 bg-navy/80 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
+    <div class="bg-slate-50 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden transform scale-95 opacity-0 transition duration-300" id="detailModalContent">
+      
+      <!-- Modal Header -->
+      <div class="px-6 py-4 bg-white border-b border-slate-200 flex justify-between items-center z-10">
+        <div>
+          <h2 class="text-xl font-bold text-navy" id="det_project_name">Nama Project</h2>
+          <p class="text-xs text-slate-500 mt-1"><span id="det_project_id">PRJ-XXX</span> &bull; <span id="det_project_date">YYYY-MM-DD</span></p>
+        </div>
+        <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+          <i class="fa-solid fa-times"></i>
+        </button>
+      </div>
+      
+      <!-- Modal Body (Scrollable) -->
+      <div class="flex-1 overflow-y-auto p-4 md:p-6 bg-slate-50">
+        
+        <div class="flex flex-col md:flex-row gap-4 mb-6">
+          <div class="bg-white p-4 rounded-xl border border-slate-200 flex-1">
+            <p class="text-xs text-slate-500 font-semibold uppercase mb-1">Tingkat Urgensi</p>
+            <p class="text-lg font-bold text-navy" id="det_project_urgency">-</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200 flex-[2]">
+            <p class="text-xs text-slate-500 font-semibold uppercase mb-1">Keterangan Project</p>
+            <p class="text-sm text-slate-700" id="det_project_note">-</p>
+          </div>
+        </div>
+
+        <h4 class="text-sm font-bold text-navy mb-3 px-1 md:hidden">Daftar Material</h4>
+        
+        <!-- Desktop Table Header: minmax(300px, 6fr) untuk konsistensi -->
+        <div class="hidden md:grid grid-cols-[40px_minmax(300px,6fr)_70px_85px_120px_120px_minmax(120px,2fr)] gap-4 p-4 bg-slate-100 text-slate-500 text-xs uppercase tracking-wider font-semibold border border-slate-200 rounded-t-xl">
+          <div class="text-center">No</div>
+          <div>Deskripsi Material</div>
+          <div class="text-center">Qty</div>
+          <div>Satuan</div>
+          <div class="text-right">Harga</div>
+          <div class="text-right">Total</div>
+          <div>Keterangan</div>
+        </div>
+        
+        <div id="det_table_body" class="flex flex-col gap-3 md:gap-0 md:bg-white md:border-x md:border-b md:border-slate-200 md:rounded-b-xl overflow-hidden">
+          <!-- Injected via JS -->
+        </div>
+        
+        <div class="mt-6 flex justify-end">
+          <div class="bg-navy text-white px-6 py-4 rounded-xl shadow-lg border border-slate-700 w-full md:w-auto flex justify-between md:justify-end items-center gap-6">
+            <span class="text-sm text-slate-300">Total Estimasi:</span>
+            <span class="text-2xl font-bold text-gold" id="det_total_cost">Rp 0</span>
+          </div>
+        </div>
+
+      </div>
+      
+      <!-- Modal Footer -->
+      <div class="px-6 py-4 bg-white border-t border-slate-200 flex justify-end gap-3 z-10">
+        <button type="button" onclick="closeModal()" class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl transition font-medium text-sm">Tutup</button>
+        <button type="button" id="btnCetakPdf" class="px-5 py-2.5 bg-navy hover:bg-slate-800 text-white rounded-xl shadow-md transition font-medium text-sm flex items-center gap-2">
+          <i class="fa-solid fa-file-pdf text-red-400"></i> Cetak PDF
+        </button>
+      </div>
+      
+    </div>
+  </div>
+
+
+  <!-- SCRIPTS -->
+  <script>
+    // --- Mock environment for Editor Preview ---
+    if (typeof google === 'undefined') {
+      var google = {
+        script: {
+          run: {
+            withSuccessHandler: function(cb) { this.cb = cb; return this; },
+            withFailureHandler: function(errCb) { this.errCb = errCb; return this; },
+            getDashboardData: function() { 
+              setTimeout(() => this.cb({list: [{ 'Project ID': 'PRJ-MOCK1', 'Nama Project': 'Renovasi Pump Room', 'Tanggal Master Plan': '2024-05-10', 'Total Material': 5, 'Estimasi Biaya': 15000000, 'Urgensi Tertinggi': 8 }], summary: {totalProject:1, totalItem:5, totalBiaya:15000000, highUrgencyCount:0}}), 500); 
+            },
+            saveMasterPlan: function(p) { setTimeout(() => this.cb({success:true, message:"Mock Saved!"}), 1000); },
+            deleteProject: function(id) { setTimeout(() => this.cb({success:true, message:"Mock Deleted"}), 500); },
+            getProjectDetail: function(id) { setTimeout(() => this.cb({project:{'Project ID':'PRJ-MOCK1', 'Nama Project':'Renovasi Pump Room','Tanggal':'2024-05-10','Urgensi':'8', 'Keterangan': '-'}, materials:[{'Nama Material': 'Semen', 'Jumlah': 5, 'Satuan': 'Sak', 'Harga Satuan': 50000, 'Total Harga': 250000, 'Keterangan': '-'}]}), 500); },
+            generateMasterPlanPDF: function(id) { 
+              // Memberikan dummy file PDF agar tombol bisa di-test dan benar-benar mengunduh di Preview
+              setTimeout(() => this.cb({
+                success: true, 
+                base64: "JVBERi0xLjcKCjEgMCBvYmogICUgZW50cnkgcG9pbnQKPDwKICAvVHlwZSAvQ2F0YWxvZwogIC9QYWdlcyAyIDAgUgo+PgplbmRvYmoKCjIgMCBvYmoKPDwKICAvVHlwZSAvUGFnZXMKICAvTWVkaWFCb3ggWyAwIDAgMjAwIDIwMCBdCiAgL0NvdW50IDEKICAvS2lkcyBbIDMgMCBSIF0KPj4KZW5kb2JqCgozIDAgb2JqCjw8CiAgL1R5cGUgL1BhZ2UKICAvUGFyZW50IDIgMCBSCiAgL1Jlc291cmNlcyA8PAogICAgL0ZvbnQgPDwKICAgICAgL0YxIDQgMCBSCgkJPj4KICA+PgogIC9Db250ZW50cyA1IDAgUgo+PgplbmRvYmoKCjQgMCBvYmoKPDwKICAvVHlwZSAvRm9udAogIC9TdWJ0eXBlIC9UeXBlMQogIC9CYXNlRm9udCAvVGltZXMtUm9tYW4KPj4KZW5kb2JqCgo1IDAgb2JqCjw8IC9MZW5ndGggMzkgPj4Kc3RyZWFtCkJUCi9GMSAxOCBUZgoyMCAxNTAgVGQKKE1vY2sgUERGIFdvcmtzISkgVGoKRVQKZW5kc3RyZWFtCmVuZG9iagoKeHJlZgowIDYKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDEwIDAwMDAwIG4gCjAwMDAwMDAwNjggMDAwMDAgbiAKMDAwMDAwMDE2NyAwMDAwMCBuIAowMDAwMDAwMjg3IDAwMDAwIG4gCjAwMDAwMDAzODMgMDAwMDAgbiAKdHJhaWxlcgo8PAogIC9TaXplIDYKICAvUm9vdCAxIDAgUgo+PgpzdGFydHhyZWYKNDc0CiUlRU9GCg==", 
+                filename: "MASTER_PLAN_Mock_Download.pdf"
+              }), 1500); 
+            }
+          }
+        }
+      };
+    }
+
+    // --- State & Initialization ---
+    let currentRowId = 0;
+    let currentEditId = null; // Menandai status form (null = buat baru, string = edit mode)
+    
+    document.addEventListener("DOMContentLoaded", () => {
+      switchTab('dashboard');
+      initForm();
+    });
+
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('sidebarOverlay');
+      sidebar.classList.toggle('-translate-x-full');
+      overlay.classList.toggle('hidden');
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`view-${tabId}`).classList.remove('hidden');
+      
+      document.querySelectorAll('.nav-btn').forEach(el => {
+        el.classList.remove('bg-gold/10', 'text-gold');
+        el.classList.add('text-slate-300', 'hover:bg-slate-800');
+      });
+      
+      const activeBtn = document.getElementById(`nav-${tabId}`);
+      activeBtn.classList.remove('text-slate-300', 'hover:bg-slate-800');
+      activeBtn.classList.add('bg-gold/10', 'text-gold');
+      
+      document.getElementById('pageTitle').innerText = tabId === 'dashboard' ? 'Dashboard' : 'Buat Master Plan';
+      if(window.innerWidth < 768) toggleSidebar();
+      
+      if(tabId === 'dashboard') loadDashboard();
+      
+      // Scroll to top
+      document.getElementById('mainScrollArea').scrollTop = 0;
+    }
+
+    // --- Formatters ---
+    function formatRupiah(number) {
+      return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(number);
+    }
+    
+    function parseRupiah(formattedString) {
+      if(!formattedString) return 0;
+      return Number(formattedString.replace(/[^0-9]/g, ''));
+    }
+
+    // --- Dashboard Logic ---
+    function loadDashboard() {
+      document.getElementById('tableLoading').classList.remove('hidden');
+      document.getElementById('tableContainer').classList.add('hidden');
+      
+      google.script.run
+        .withSuccessHandler(resStr => {
+          const data = typeof resStr === 'string' ? JSON.parse(resStr) : resStr;
+          renderDashboard(data);
+        })
+        .withFailureHandler(err => {
+          Swal.fire('Error', err.message || 'Gagal memuat data', 'error');
+          document.getElementById('tableLoading').classList.add('hidden');
+        })
+        .getDashboardData();
+    }
+
+    function renderDashboard(data) {
+      // Update Summary Cards
+      document.getElementById('sumProject').innerText = data.summary.totalProject;
+      document.getElementById('sumMaterial').innerText = data.summary.totalItem;
+      document.getElementById('sumBiaya').innerText = formatRupiah(data.summary.totalBiaya);
+      document.getElementById('sumUrgency').innerText = data.summary.highUrgencyCount;
+      
+      // Render List
+      const tbody = document.getElementById('projectListBody');
+      tbody.innerHTML = '';
+      
+      if(data.list.length === 0) {
+        tbody.innerHTML = `<div class="p-8 text-center text-slate-400 bg-white md:bg-transparent">Belum ada data master plan.</div>`;
+      } else {
+        data.list.forEach(row => {
+          let dateStr = new Date(row['Tanggal Master Plan']).toLocaleDateString('id-ID', {day:'2-digit', month:'short', year:'numeric'});
+          let urg = Number(row['Urgensi Tertinggi']);
+          let urgColor = urg >= 8 ? 'text-red-600 bg-red-50 border-red-200' : (urg >= 5 ? 'text-yellow-600 bg-yellow-50 border-yellow-200' : 'text-green-600 bg-green-50 border-green-200');
+          let fCost = formatRupiah(row['Estimasi Biaya']);
+          
+          tbody.innerHTML += `
+            <div class="flex flex-col md:grid md:grid-cols-[150px_1fr_120px_100px_150px_100px_150px] gap-2 md:gap-4 px-5 py-4 bg-white md:bg-transparent border-b md:border-b border-slate-100 hover:bg-white transition items-center">
+              
+              <div class="text-xs text-slate-400 font-medium mb-1 md:mb-0">${dateStr}</div>
+              <div class="font-bold text-navy text-sm md:text-base leading-tight">${row['Nama Project']}</div>
+              
+              <div class="flex justify-between md:contents text-sm">
+                <span class="md:hidden text-slate-400 text-xs">Jml Material</span>
+                <span class="text-slate-600 text-center">${row['Total Material']} Item</span>
+              </div>
+              
+              <div class="flex justify-between md:contents text-sm">
+                <span class="md:hidden text-slate-400 text-xs">Urgensi</span>
+                <div class="flex justify-end md:justify-center"><span class="px-2.5 py-1 rounded-md border text-xs font-bold ${urgColor}">${urg}/10</span></div>
+              </div>
+              
+              <div class="flex justify-between md:contents text-sm mt-2 md:mt-0 pt-2 md:pt-0 border-t border-slate-50 md:border-none">
+                <span class="md:hidden text-slate-400 text-xs">Total Biaya</span>
+                <div class="text-right font-bold text-navy">${fCost}</div>
+              </div>
+
+              <div class="hidden md:block text-center text-xs text-slate-400">${row['Project ID']}</div>
+              
+              <div class="flex justify-end gap-2 mt-3 md:mt-0 w-full md:w-auto">
+                <button onclick="editProject('${row['Project ID']}')" class="flex-1 md:flex-none px-3 py-2 bg-yellow-50 hover:bg-yellow-100 text-yellow-600 rounded-lg transition text-xs font-semibold flex items-center justify-center gap-1">
+                  <i class="fa-solid fa-pen"></i> Edit
+                </button>
+                <button onclick="openDetail('${row['Project ID']}')" class="flex-1 md:flex-none px-3 py-2 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-lg transition text-xs font-semibold flex items-center justify-center gap-1">
+                  <i class="fa-solid fa-eye"></i> Detail
+                </button>
+                <button onclick="printPDF('${row['Project ID']}')" class="flex-1 md:flex-none px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 rounded-lg transition text-xs font-semibold flex items-center justify-center gap-1">
+                  <i class="fa-solid fa-file-pdf"></i> PDF
+                </button>
+                <button onclick="confirmDelete('${row['Project ID']}')" class="px-3 py-2 bg-red-50 hover:bg-red-100 text-red-500 rounded-lg transition text-xs font-semibold flex items-center justify-center">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        });
+      }
+      
+      document.getElementById('tableLoading').classList.add('hidden');
+      document.getElementById('tableContainer').classList.remove('hidden');
+    }
+
+    // --- Form Logic ---
+    function initForm() {
+      currentEditId = null; // Pastikan status kembali jadi Buat Baru
+      document.getElementById('pageTitle').innerText = 'Buat Master Plan';
+      const btn = document.getElementById('btnSubmit');
+      if (btn) btn.innerHTML = `<i class="fa-solid fa-save"></i> Simpan Master Plan`;
+      
+      document.getElementById('masterPlanForm').reset();
+      document.getElementById('p_tanggal').value = new Date().toISOString().split('T')[0];
+      document.getElementById('materialRows').innerHTML = '';
+      currentRowId = 0;
+      for(let i=0; i<3; i++) addMaterialRow(); // Start with 3 on mobile
+      calcTotalForm();
+    }
+
+    function addMaterialRow() {
+      currentRowId++;
+      const id = currentRowId;
+      const div = document.createElement('div');
+      div.id = `row-${id}`;
+      // Adaptive layout: grid using minmax(300px, 6fr)
+      div.className = "flex flex-col md:grid md:grid-cols-[40px_minmax(300px,6fr)_70px_85px_120px_120px_minmax(120px,2fr)_40px] gap-3 md:gap-2 p-4 md:p-2 bg-white md:bg-transparent border border-slate-200 md:border-none rounded-xl md:rounded-none relative group";
+      
+      div.innerHTML = `
+        <!-- Mobile Header (No & Delete) -->
+        <div class="flex justify-between items-center md:contents mb-1 md:mb-0">
+          <div class="text-sm font-bold text-gold md:text-slate-400 md:font-medium md:text-center md:mt-2 bg-gold/10 md:bg-transparent w-6 h-6 md:w-auto md:h-auto rounded-full flex items-center justify-center">${id}</div>
+          <button type="button" onclick="removeRow(${id})" class="md:hidden text-red-400 hover:text-red-600 p-2"><i class="fa-solid fa-trash"></i></button>
+        </div>
+
+        <div class="md:border-b md:border-slate-200 md:group-hover:border-navy transition-colors">
+          <label class="md:hidden block text-xs font-semibold text-slate-400 uppercase mb-1">Nama Material</label>
+          <input type="text" class="mat-nama w-full px-3 py-2 bg-slate-50 md:bg-transparent border border-slate-200 md:border-none rounded-lg md:rounded-none text-sm font-medium text-navy outline-none focus:ring-1 focus:ring-navy md:focus:ring-0 placeholder-slate-300" placeholder="Tulis nama barang (opsional)...">
+        </div>
+        
+        <div class="flex gap-3 md:contents">
+          <div class="flex-1 md:border-b md:border-slate-200 md:group-hover:border-navy transition-colors">
+            <label class="md:hidden block text-xs font-semibold text-slate-400 uppercase mb-1">Qty</label>
+            <input type="number" min="1" value="1" oninput="calcRow(${id})" class="mat-qty w-full px-3 py-2 bg-slate-50 md:bg-transparent border border-slate-200 md:border-none rounded-lg md:rounded-none text-sm text-center font-medium text-navy outline-none focus:ring-1 focus:ring-navy md:focus:ring-0">
+          </div>
+          <div class="flex-1 md:border-b md:border-slate-200 md:group-hover:border-navy transition-colors">
+            <label class="md:hidden block text-xs font-semibold text-slate-400 uppercase mb-1">Satuan</label>
+            <select class="mat-satuan w-full px-3 py-2 bg-slate-50 md:bg-transparent border border-slate-200 md:border-none rounded-lg md:rounded-none text-sm font-medium text-slate-600 outline-none focus:ring-1 focus:ring-navy md:focus:ring-0 cursor-pointer">
+              <option value="Pcs">Pcs</option><option value="Unit">Unit</option><option value="Set">Set</option>
+              <option value="Meter">Meter</option><option value="Roll">Roll</option><option value="Batang">Batang</option>
+              <option value="m²">m²</option><option value="m³">m³</option><option value="Kg">Kg</option>
+              <option value="Liter">Liter</option><option value="Box">Box</option><option value="Lot">Lot</option>
+              <option value="Sak">Sak</option><option value="Lembar">Lembar</option><option value="Can">Can</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="md:border-b md:border-slate-200 md:group-hover:border-navy transition-colors">
+           <label class="md:hidden block text-xs font-semibold text-slate-400 uppercase mb-1">Harga Satuan (Rp)</label>
+          <input type="text" oninput="formatInputRupiah(this); calcRow(${id})" class="mat-harga w-full px-3 py-2 bg-slate-50 md:bg-transparent border border-slate-200 md:border-none rounded-lg md:rounded-none text-sm text-right font-medium text-navy outline-none focus:ring-1 focus:ring-navy md:focus:ring-0" placeholder="0">
+        </div>
+        
+        <div class="md:border-b border-slate-200 bg-slate-50 md:bg-transparent p-2 md:p-0 rounded-lg md:rounded-none mt-1 md:mt-0 flex flex-row md:flex-col justify-between md:justify-start items-center md:items-end">
+           <label class="md:hidden block text-xs font-semibold text-slate-400 uppercase">Total Harga</label>
+          <div class="mat-total w-full text-right text-sm font-bold text-gold md:py-2 md:pr-2">0</div>
+        </div>
+        
+        <div class="md:border-b md:border-slate-200 md:group-hover:border-navy transition-colors">
+          <label class="md:hidden block text-xs font-semibold text-slate-400 uppercase mb-1">Keterangan</label>
+          <input type="text" class="mat-ket w-full px-3 py-2 bg-slate-50 md:bg-transparent border border-slate-200 md:border-none rounded-lg md:rounded-none text-sm text-slate-500 outline-none focus:ring-1 focus:ring-navy md:focus:ring-0 placeholder-slate-300" placeholder="Opsional...">
+        </div>
+        
+        <div class="hidden md:flex justify-center items-center border-b border-slate-200 md:group-hover:border-navy transition-colors">
+          <button type="button" onclick="removeRow(${id})" class="text-slate-300 hover:text-red-500 transition"><i class="fa-solid fa-times text-lg"></i></button>
+        </div>
+      `;
+      document.getElementById('materialRows').appendChild(div);
+    }
+
+    function removeRow(id) {
+      const row = document.getElementById(`row-${id}`);
+      if(row) {
+        row.remove();
+        calcTotalForm();
+      }
+    }
+
+    function formatInputRupiah(input) {
+      let val = input.value.replace(/[^0-9]/g, '');
+      if(val === '') { input.value = ''; return; }
+      input.value = new Intl.NumberFormat('id-ID').format(val);
+    }
+
+    function calcRow(id) {
+      const row = document.getElementById(`row-${id}`);
+      if(!row) return;
+      const qty = Number(row.querySelector('.mat-qty').value) || 0;
+      const harga = parseRupiah(row.querySelector('.mat-harga').value);
+      const total = qty * harga;
+      row.querySelector('.mat-total').innerText = new Intl.NumberFormat('id-ID').format(total);
+      calcTotalForm();
+    }
+
+    function calcTotalForm() {
+      let sum = 0;
+      let validItems = 0;
+      document.querySelectorAll('#materialRows > div').forEach(row => {
+        let name = row.querySelector('.mat-nama').value.trim();
+        let total = parseRupiah(row.querySelector('.mat-total').innerText);
+        if(name !== '') {
+          validItems++;
+        }
+        sum += total;
+      });
+      document.getElementById('lblTotalJenis').innerText = validItems;
+      document.getElementById('lblTotalBiaya').innerText = formatRupiah(sum);
+    }
+
+    function submitForm() {
+      const btn = document.getElementById('btnSubmit');
+      btn.innerHTML = `<div class="loader w-4 h-4 border-2"></div> Menyimpan...`;
+      btn.disabled = true;
+
+      const payload = {
+        projectId: currentEditId, // Kirim ID jika sedang mode edit
+        project: {
+          namaProject: document.getElementById('p_nama').value,
+          tanggal: document.getElementById('p_tanggal').value,
+          urgensi: document.getElementById('p_urgensi').value,
+          keterangan: document.getElementById('p_keterangan').value
+        },
+        materials: []
+      };
+
+      document.querySelectorAll('#materialRows > div').forEach(row => {
+        const n = row.querySelector('.mat-nama').value.trim();
+        if (n) {
+          payload.materials.push({
+            nama: n,
+            jumlah: Number(row.querySelector('.mat-qty').value) || 0,
+            satuan: row.querySelector('.mat-satuan').value,
+            harga: parseRupiah(row.querySelector('.mat-harga').value),
+            keterangan: row.querySelector('.mat-ket').value
+          });
+        }
+      });
+
+      if(payload.materials.length === 0) {
+        Swal.fire('Peringatan', 'Isi minimal 1 nama material.', 'warning');
+        resetBtnState();
+        return;
+      }
+
+      google.script.run
+        .withSuccessHandler(resStr => {
+          const res = typeof resStr === 'string' ? JSON.parse(resStr) : resStr;
+          resetBtnState();
+          if(res.success) {
+            Swal.fire({
+              icon: 'success', title: 'Berhasil!', text: res.message, timer: 1500, showConfirmButton: false
+            }).then(() => { 
+              switchTab('dashboard'); initForm();
+            });
+          } else { Swal.fire('Gagal', res.message, 'error'); }
+        })
+        .withFailureHandler(err => {
+          resetBtnState();
+          Swal.fire('Error System', err.message, 'error');
+        })
+        .saveMasterPlan(payload);
+    }
+
+    function resetBtnState() {
+      const btn = document.getElementById('btnSubmit');
+      btn.innerHTML = currentEditId ? `<i class="fa-solid fa-save"></i> Perbarui Master Plan` : `<i class="fa-solid fa-save"></i> Simpan Master Plan`;
+      btn.disabled = false;
+    }
+
+    // --- Edit Project Logic ---
+    function editProject(id) {
+      Swal.fire({ title: 'Memuat data form...', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); }});
+      
+      google.script.run
+        .withSuccessHandler(resStr => {
+          const res = typeof resStr === 'string' ? JSON.parse(resStr) : resStr;
+          Swal.close();
+          populateFormForEdit(res, id);
+        })
+        .withFailureHandler(err => {
+          Swal.fire('Error', err.message, 'error');
+        })
+        .getProjectDetail(id);
+    }
+
+    function populateFormForEdit(res, projectId) {
+      currentEditId = projectId;
+      switchTab('form');
+      
+      // Update UI title and button
+      document.getElementById('pageTitle').innerText = 'Edit Master Plan';
+      document.getElementById('btnSubmit').innerHTML = `<i class="fa-solid fa-save"></i> Perbarui Master Plan`;
+      
+      // Populate Project Info
+      document.getElementById('p_nama').value = res.project['Nama Project'];
+      document.getElementById('p_tanggal').value = res.project['Tanggal'];
+      document.getElementById('p_urgensi').value = res.project['Urgensi'];
+      document.getElementById('p_keterangan').value = res.project['Keterangan'] === '-' ? '' : res.project['Keterangan'];
+      
+      // Populate Materials
+      document.getElementById('materialRows').innerHTML = '';
+      currentRowId = 0;
+      
+      res.materials.forEach(mat => {
+        addMaterialRow();
+        const row = document.getElementById(`row-${currentRowId}`);
+        row.querySelector('.mat-nama').value = mat['Nama Material'];
+        row.querySelector('.mat-qty').value = mat['Jumlah'];
+        row.querySelector('.mat-satuan').value = mat['Satuan'];
+        row.querySelector('.mat-harga').value = new Intl.NumberFormat('id-ID').format(mat['Harga Satuan']);
+        row.querySelector('.mat-ket').value = mat['Keterangan'] === '-' ? '' : mat['Keterangan'];
+        
+        calcRow(currentRowId);
+      });
+      
+      calcTotalForm();
+    }
+
+    // --- Detail Modal & PDF Logic ---
+    function openDetail(projectId) {
+      Swal.fire({ title: 'Memuat data...', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); }});
+      
+      google.script.run
+        .withSuccessHandler(resStr => {
+          const res = typeof resStr === 'string' ? JSON.parse(resStr) : resStr;
+          Swal.close();
+          renderDetail(res, projectId);
+        })
+        .withFailureHandler(err => {
+          Swal.fire('Error', err.message, 'error');
+        })
+        .getProjectDetail(projectId);
+    }
+
+    function renderDetail(res, projectId) {
+      document.getElementById('det_project_name').innerText = res.project['Nama Project'];
+      document.getElementById('det_project_id').innerText = res.project['Project ID'];
+      document.getElementById('det_project_date').innerText = new Date(res.project['Tanggal']).toLocaleDateString('id-ID', {day:'2-digit',month:'long',year:'numeric'});
+      
+      let urg = Number(res.project['Urgensi']) || 0;
+      let uColor = urg >= 8 ? 'text-red-600' : (urg >= 5 ? 'text-yellow-600' : 'text-green-600');
+      document.getElementById('det_project_urgency').innerHTML = `<span class="${uColor}">${urg}/10</span>`;
+      
+      const note = res.project['Keterangan'];
+      document.getElementById('det_project_note').innerText = note && note !== '-' ? note : 'Tidak ada catatan tambahan untuk project ini.';
+      
+      const tbody = document.getElementById('det_table_body');
+      tbody.innerHTML = '';
+      
+      let totalCost = 0;
+      res.materials.forEach((mat, idx) => {
+        let rowCost = Number(mat['Total Harga']);
+        totalCost += rowCost;
+        
+        tbody.innerHTML += `
+          <div class="flex flex-col md:grid md:grid-cols-[40px_minmax(300px,6fr)_70px_85px_120px_120px_minmax(120px,2fr)] gap-2 md:gap-4 p-4 bg-white rounded-xl md:rounded-none border border-slate-200 md:border-none md:border-b md:border-slate-100 hover:bg-slate-50 transition text-sm">
+            
+            <div class="md:hidden flex justify-between items-center mb-1">
+              <span class="text-xs font-bold text-gold bg-gold/10 w-6 h-6 rounded-full flex items-center justify-center">${idx + 1}</span>
+            </div>
+            <div class="hidden md:block text-center text-slate-400 mt-1">${idx + 1}</div>
+            
+            <div class="font-bold text-navy md:font-medium text-base md:text-sm mb-2 md:mb-0">${mat['Nama Material']}</div>
+            
+            <div class="flex justify-between md:contents">
+              <span class="md:hidden text-xs text-slate-400">Qty / Satuan</span>
+              <div class="text-center"><span class="font-bold md:font-normal">${mat['Jumlah']}</span> <span class="md:hidden ml-1">${mat['Satuan']}</span></div>
+            </div>
+            
+            <div class="hidden md:block">${mat['Satuan']}</div>
+            
+            <div class="flex justify-between md:contents">
+              <span class="md:hidden text-xs text-slate-400">Harga Satuan</span>
+              <div class="text-right text-slate-600">${formatRupiah(mat['Harga Satuan'])}</div>
+            </div>
+            
+            <div class="flex justify-between md:contents mt-2 md:mt-0 pt-2 md:pt-0 border-t border-slate-50 md:border-none">
+              <span class="md:hidden text-xs text-slate-400">Total Harga</span>
+              <div class="text-right font-bold text-navy">${formatRupiah(rowCost)}</div>
+            </div>
+            
+            <div class="text-slate-500 text-xs md:text-sm italic mt-2 md:mt-0">${mat['Keterangan'] !== '-' ? mat['Keterangan'] : ''}</div>
+          </div>
+        `;
+      });
+      
+      document.getElementById('det_total_cost').innerText = formatRupiah(totalCost);
+      
+      // Setup PDF Button
+      const btnPdf = document.getElementById('btnCetakPdf');
+      btnPdf.onclick = () => {
+        closeModal();
+        setTimeout(() => printPDF(projectId), 300);
+      };
+      
+      // Show Modal
+      const modal = document.getElementById('detailModal');
+      const content = document.getElementById('detailModalContent');
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        content.classList.remove('scale-95', 'opacity-0');
+        content.classList.add('scale-100', 'opacity-100');
+      }, 10);
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('detailModal');
+      const content = document.getElementById('detailModalContent');
+      content.classList.remove('scale-100', 'opacity-100');
+      content.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => { modal.classList.add('hidden'); }, 300);
+    }
+
+    function confirmDelete(id) {
+      Swal.fire({
+        title: 'Hapus Project?', text: "Semua material dalam project ini akan ikut terhapus!", icon: 'warning',
+        showCancelButton: true, confirmButtonColor: '#d33', cancelButtonColor: '#64748b', confirmButtonText: 'Ya, Hapus!'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          Swal.fire({title:'Menghapus...', allowOutsideClick:false, didOpen:()=>{Swal.showLoading();}});
+          google.script.run
+            .withSuccessHandler(resStr => {
+              const res = typeof resStr === 'string' ? JSON.parse(resStr) : resStr;
+              if(res.success) {
+                Swal.fire('Terhapus!', res.message, 'success');
+                // Langsung muat ulang tanpa delay
+                loadDashboard(); 
+              } else { Swal.fire('Gagal', res.message, 'error'); }
+            })
+            .deleteProject(id);
+        }
+      });
+    }
+
+    function printPDF(id) {
+      Swal.fire({
+        title: 'Menyiapkan PDF...', 
+        text: 'Mohon tunggu sebentar', 
+        allowOutsideClick: false, 
+        didOpen: () => { Swal.showLoading(); }
+      });
+
+      google.script.run
+        .withSuccessHandler(resStr => {
+          const res = typeof resStr === 'string' ? JSON.parse(resStr) : resStr;
+          if (res.success) {
+            const link = document.createElement('a');
+            link.href = 'data:application/pdf;base64,' + res.base64;
+            link.download = res.filename;
+            link.click();
+            Swal.fire('Berhasil', 'Dokumen PDF telah diunduh.', 'success');
+          } else {
+            Swal.fire('Gagal', res.message, 'error');
+          }
+        })
+        .withFailureHandler(err => {
+          Swal.fire('Error System', err.message, 'error');
+        })
+        .generateMasterPlanPDF(id);
+    }
+  </script>
+</body>
+</html>

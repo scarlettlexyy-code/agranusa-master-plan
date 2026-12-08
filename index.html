@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Master Plan Engineering - Agranusa Signature Villa</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: '#0f172a',
+            gold: '#d4af37',
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <header class="bg-navy text-white border-b border-slate-800">
+    <div class="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div>
+        <h1 class="text-xl font-bold tracking-wider text-gold">AGRANUSA</h1>
+        <p class="text-xs text-slate-400 uppercase tracking-widest">Signature Villa &mdash; Engineering Dept.</p>
+      </div>
+      <span id="api-badge" class="inline-flex items-center gap-2 text-xs px-3 py-1.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+        <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+        Memeriksa API...
+      </span>
+    </div>
+  </header>
+
+  <main class="flex-1 flex items-center justify-center p-6">
+    <div class="max-w-xl w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-8 text-center">
+      <div class="w-14 h-14 rounded-2xl bg-navy text-gold flex items-center justify-center mx-auto mb-5 text-2xl">
+        <i class="fa-solid fa-compass-drafting"></i>
+      </div>
+      <h2 class="text-2xl font-bold text-navy mb-2">Master Plan Engineering</h2>
+      <p class="text-sm text-slate-500 mb-6">
+        Repository awal berhasil terhubung dan siap untuk deployment Vercel.
+        Tahap selanjutnya adalah membangun fitur lengkap aplikasi web.
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left text-xs bg-slate-50 p-4 rounded-xl border border-slate-200">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-brands fa-github text-navy text-base"></i>
+          <div>
+            <p class="font-semibold text-slate-700">GitHub Ready</p>
+            <p class="text-slate-400">Struktur repo siap push</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-bolt text-gold text-base"></i>
+          <div>
+            <p class="font-semibold text-slate-700">Vercel Serverless</p>
+            <p class="text-slate-400" id="api-detail">Endpoint /api/health aktif</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    fetch('/api/health')
+      .then((res) => res.json())
+      .then((data) => {
+        const badge = document.getElementById('api-badge');
+        const detail = document.getElementById('api-detail');
+        if (data && data.status === 'ok') {
+          badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Vercel API Online';
+          badge.className = 'inline-flex items-center gap-2 text-xs px-3 py-1.5 rounded-full bg-emerald-950/60 text-emerald-300 border border-emerald-700/60';
+          detail.textContent = 'API aktif (' + new Date(data.timestamp).toLocaleTimeString('id-ID') + ')';
+        }
+      })
+      .catch(() => {
+        const badge = document.getElementById('api-badge');
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-slate-400"></span> Preview Lokal';
+      });
+  </script>
+</body>
+</html>
