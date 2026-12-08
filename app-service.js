@@ -30,6 +30,7 @@
           'Departemen': 'Engineering Dept.',
           'Tingkat Urgensi': 9,
           'Keterangan Project': 'Pipa utama mengalami kebocoran parah.',
+          'Foto Bukti': [],
           'Created At': now,
           'Updated At': now
         }
@@ -154,7 +155,8 @@
           'Tanggal Master Plan': p['Tanggal Master Plan'],
           'Total Material': matInfo.count,
           'Estimasi Biaya': matInfo.totalCost,
-          'Urgensi Tertinggi': Number(p['Tingkat Urgensi']) || 0
+          'Urgensi Tertinggi': Number(p['Tingkat Urgensi']) || 0,
+          'Jumlah Foto': Array.isArray(p['Foto Bukti']) ? p['Foto Bukti'].length : 0
         };
       });
 
@@ -211,6 +213,8 @@
         let allMaterials = readMaterials();
         let projectId = existingProjectId;
 
+        const photosInput = Array.isArray(project.fotos) ? project.fotos : [];
+
         if (projectId) {
           const idx = projects.findIndex((p) => p['Project ID'] === projectId);
           if (idx === -1) {
@@ -223,6 +227,7 @@
             'Departemen': 'Engineering Dept.',
             'Tingkat Urgensi': Number(project.urgensi) || 5,
             'Keterangan Project': project.keterangan && project.keterangan.trim() !== '' ? project.keterangan.trim() : '-',
+            'Foto Bukti': photosInput,
             'Updated At': timestamp
           };
           allMaterials = allMaterials.filter((m) => m['Project ID'] !== projectId);
@@ -235,6 +240,7 @@
             'Departemen': 'Engineering Dept.',
             'Tingkat Urgensi': Number(project.urgensi) || 5,
             'Keterangan Project': project.keterangan && project.keterangan.trim() !== '' ? project.keterangan.trim() : '-',
+            'Foto Bukti': photosInput,
             'Created At': timestamp,
             'Updated At': timestamp
           });
@@ -268,7 +274,8 @@
         'Tanggal': found['Tanggal Master Plan'],
         'Departemen': found['Departemen'],
         'Urgensi': found['Tingkat Urgensi'],
-        'Keterangan': found['Keterangan Project']
+        'Keterangan': found['Keterangan Project'],
+        'Fotos': Array.isArray(found['Foto Bukti']) ? found['Foto Bukti'] : []
       };
 
       const materials = readMaterials()

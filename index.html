@@ -218,6 +218,20 @@
                 <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Catatan/Keterangan Project</label>
                 <textarea id="p_keterangan" rows="2" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-navy outline-none transition text-sm resize-none" placeholder="Opsional..."></textarea>
               </div>
+
+              <div class="md:col-span-2">
+                <div class="flex items-center justify-between mb-2">
+                  <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Foto Bukti / Dokumentasi Lapangan</label>
+                  <span id="photoCounter" class="text-xs text-slate-400">0/5 Foto</span>
+                </div>
+                <label for="p_fotos" id="photoDropZone" class="flex flex-col items-center justify-center w-full p-5 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 hover:bg-slate-100 hover:border-navy cursor-pointer transition text-center">
+                  <i class="fa-solid fa-camera text-2xl text-gold mb-2"></i>
+                  <p class="text-sm font-medium text-navy">Klik untuk pilih atau ambil foto bukti</p>
+                  <p class="text-xs text-slate-400 mt-1">Format JPG/PNG/WebP &bull; Maksimal 5 foto (otomatis dikompres)</p>
+                  <input type="file" id="p_fotos" accept="image/*" multiple class="hidden" onchange="handlePhotoUpload(event)">
+                </label>
+                <div id="photoPreviewGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 mt-3 empty:hidden"></div>
+              </div>
             </div>
           </div>
 
@@ -323,6 +337,11 @@
             <span class="text-2xl font-bold text-gold" id="det_total_cost">Rp 0</span>
           </div>
         </div>
+
+        <div id="det_photos_section" class="mt-6 hidden">
+          <h4 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Foto Bukti / Dokumentasi Lapangan</h4>
+          <div id="det_photos_grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3"></div>
+        </div>
       </div>
 
       <!-- Modal Footer -->
@@ -344,6 +363,8 @@
     // --- State & Initialization ---
     let currentRowId = 0;
     let currentEditId = null;
+    let uploadedPhotos = [];
+    const MAX_PHOTOS = 5;
 
     document.addEventListener("DOMContentLoaded", () => {
       checkApiHealth();
@@ -467,7 +488,10 @@
             <div class="flex flex-col md:grid md:grid-cols-[120px_1fr_110px_90px_140px_110px_250px] gap-2 md:gap-4 px-5 py-4 bg-white md:bg-transparent border-b border-slate-100 hover:bg-white transition items-stretch md:items-center">
 
               <div class="text-xs text-slate-400 font-medium mb-1 md:mb-0">${escapeHtml(dateStr)}</div>
-              <div class="font-bold text-navy text-sm md:text-base leading-tight">${escapeHtml(row['Nama Project'])}</div>
+              <div class="font-bold text-navy text-sm md:text-base leading-tight">
+                ${escapeHtml(row['Nama Project'])}
+                ${row['Jumlah Foto'] > 0 ? `<span class="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200 align-middle"><i class="fa-solid fa-camera text-gold"></i> ${row['Jumlah Foto']}</span>` : ''}
+              </div>
 
               <div class="flex justify-between md:contents text-sm">
                 <span class="md:hidden text-slate-400 text-xs">Jml Material</span>
@@ -518,6 +542,8 @@
 
       document.getElementById('masterPlanForm').reset();
       document.getElementById('p_tanggal').value = new Date().toISOString().split('T')[0];
+      uploadedPhotos = [];
+      renderPhotoPreviews();
       document.getElementById('materialRows').innerHTML = '';
       currentRowId = 0;
       for (let i = 0; i < 3; i++) addMaterialRow();
@@ -629,7 +655,8 @@
           namaProject: document.getElementById('p_nama').value,
           tanggal: document.getElementById('p_tanggal').value,
           urgensi: document.getElementById('p_urgensi').value,
-          keterangan: document.getElementById('p_keterangan').value
+          keterangan: document.getElementById('p_keterangan').value,
+          fotos: uploadedPhotos
         },
         materials: []
       };
@@ -701,6 +728,8 @@
       document.getElementById('p_tanggal').value = res.project['Tanggal'];
       document.getElementById('p_urgensi').value = String(res.project['Urgensi']);
       document.getElementById('p_keterangan').value = res.project['Keterangan'] === '-' ? '' : res.project['Keterangan'];
+      uploadedPhotos = Array.isArray(res.project['Fotos']) ? [...res.project['Fotos']] : [];
+      renderPhotoPreviews();
 
       document.getElementById('materialRows').innerHTML = '';
       currentRowId = 0;
@@ -783,6 +812,24 @@
       });
 
       document.getElementById('det_total_cost').innerText = formatRupiah(totalCost);
+
+      const photosSection = document.getElementById('det_photos_section');
+      const photosGrid = document.getElementById('det_photos_grid');
+      const fotos = Array.isArray(res.project['Fotos']) ? res.project['Fotos'] : [];
+      if (fotos.length > 0) {
+        photosSection.classList.remove('hidden');
+        photosGrid.innerHTML = fotos.map((f, idx) => `
+          <button type="button" onclick="previewPhotoModal(${idx})" class="group relative aspect-square rounded-xl overflow-hidden border border-slate-200 bg-white shadow-sm">
+            <img src="${f.dataUrl}" alt="${escapeHtml(f.name || 'Foto Bukti')}" class="w-full h-full object-cover group-hover:scale-105 transition duration-200">
+            <span class="absolute bottom-0 inset-x-0 bg-navy/70 text-white text-[10px] px-2 py-1 truncate">${escapeHtml(f.name || 'Foto ' + (idx + 1))}</span>
+          </button>
+        `).join('');
+        window._detailPhotos = fotos;
+      } else {
+        photosSection.classList.add('hidden');
+        photosGrid.innerHTML = '';
+        window._detailPhotos = [];
+      }
 
       document.getElementById('btnCetakPdf').onclick = () => {
         closeModal();
@@ -870,6 +917,23 @@
           </tr>
         `).join('');
 
+        const fotos = Array.isArray(project['Fotos']) ? project['Fotos'] : [];
+        const photosPdfHtml = fotos.length > 0 ? `
+          <div style="margin-top: 22px; page-break-inside: avoid;">
+            <p style="margin: 0 0 10px 0; font-size: 10px; font-weight: bold; color: #555555; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #d4af37; padding-bottom: 4px;">
+              Dokumentasi / Foto Bukti Lapangan (${fotos.length} Foto)
+            </p>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+              ${fotos.map((f, i) => `
+                <div style="width: 155px; border: 1px solid #e2e8f0; padding: 4px; background: #fafafa;">
+                  <img src="${f.dataUrl}" style="width: 100%; height: 105px; object-fit: cover; display: block;" />
+                  <div style="font-size: 8px; color: #666666; margin-top: 4px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(f.name || 'Foto ' + (i + 1))}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : '';
+
         const wrapper = document.getElementById('pdfRenderWrapper');
         wrapper.innerHTML = `
           <div id="pdfContent" style="width: 277mm; background: #ffffff; padding: 14mm; font-family: Helvetica, Arial, sans-serif; color: #333333; font-size: 11px; box-sizing: border-box;">
@@ -928,6 +992,7 @@
                 </tr>
               </tbody>
             </table>
+            ${photosPdfHtml}
           </div>
         `;
 
@@ -949,6 +1014,101 @@
       } catch (err) {
         Swal.fire('Gagal', err.message || 'Gagal membuat PDF', 'error');
       }
+    }
+
+    // --- Photo Upload & Compression Helpers ---
+    async function handlePhotoUpload(event) {
+      const files = Array.from(event.target.files || []);
+      event.target.value = '';
+      if (files.length === 0) return;
+
+      const remaining = MAX_PHOTOS - uploadedPhotos.length;
+      if (remaining <= 0) {
+        Swal.fire('Batas Maksimal', `Maksimal ${MAX_PHOTOS} foto per project.`, 'warning');
+        return;
+      }
+
+      const selected = files.slice(0, remaining);
+      if (files.length > remaining) {
+        Swal.fire('Info', `Hanya ${remaining} foto pertama yang ditambahkan (maksimal ${MAX_PHOTOS} foto).`, 'info');
+      }
+
+      for (const file of selected) {
+        if (!file.type.startsWith('image/')) continue;
+        try {
+          const dataUrl = await compressImage(file, 1024, 0.75);
+          uploadedPhotos.push({
+            id: 'IMG-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            name: file.name,
+            dataUrl
+          });
+        } catch (err) {
+          console.error('Gagal memproses foto:', err);
+        }
+      }
+      renderPhotoPreviews();
+    }
+
+    function compressImage(file, maxWidth, quality) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let width = img.width;
+            let height = img.height;
+            if (width > maxWidth) {
+              height = Math.round((height * maxWidth) / width);
+              width = maxWidth;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderPhotoPreviews() {
+      const grid = document.getElementById('photoPreviewGrid');
+      const counter = document.getElementById('photoCounter');
+      if (counter) counter.innerText = `${uploadedPhotos.length}/${MAX_PHOTOS} Foto`;
+      if (!grid) return;
+
+      grid.innerHTML = uploadedPhotos.map((photo, idx) => `
+        <div class="relative aspect-square rounded-xl overflow-hidden border border-slate-200 bg-slate-100 group">
+          <img src="${photo.dataUrl}" alt="${escapeHtml(photo.name)}" class="w-full h-full object-cover">
+          <button type="button" onclick="removeUploadedPhoto(${idx})" title="Hapus foto" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-red-500 hover:bg-red-600 text-white text-xs flex items-center justify-center shadow">
+            <i class="fa-solid fa-times"></i>
+          </button>
+          <div class="absolute bottom-0 inset-x-0 bg-navy/70 text-white text-[10px] px-2 py-1 truncate">${escapeHtml(photo.name)}</div>
+        </div>
+      `).join('');
+    }
+
+    function removeUploadedPhoto(idx) {
+      uploadedPhotos.splice(idx, 1);
+      renderPhotoPreviews();
+    }
+
+    function previewPhotoModal(idx) {
+      const photo = (window._detailPhotos || [])[idx];
+      if (!photo) return;
+      Swal.fire({
+        title: photo.name || 'Foto Bukti',
+        imageUrl: photo.dataUrl,
+        imageAlt: photo.name || 'Foto Bukti',
+        confirmButtonColor: '#0f172a',
+        confirmButtonText: 'Tutup',
+        width: 'auto'
+      });
     }
   </script>
 </body>
