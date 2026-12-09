@@ -26,10 +26,12 @@
         {
           'Project ID': sampleProjectId,
           'Nama Project': 'RENOVASI PUMP ROOM & FILTER',
+          'Tujuan': 'MASTER PLAN',
           'Tanggal Master Plan': '2026-11-05',
           'Departemen': 'Engineering Dept.',
           'Tingkat Urgensi': 9,
           'Keterangan Project': 'Pipa utama mengalami kebocoran parah.',
+          'Detail Khusus': {},
           'Foto Bukti': [],
           'Created At': now,
           'Updated At': now
@@ -152,6 +154,7 @@
         return {
           'Project ID': pId,
           'Nama Project': p['Nama Project'],
+          'Tujuan': p['Tujuan'] || 'MASTER PLAN',
           'Tanggal Master Plan': p['Tanggal Master Plan'],
           'Total Material': matInfo.count,
           'Estimasi Biaya': matInfo.totalCost,
@@ -178,9 +181,14 @@
         const project = payload.project;
         const materialsInput = payload.materials || [];
         const existingProjectId = payload.projectId;
+        const tujuan = (project && project.tujuan) ? String(project.tujuan).toUpperCase() : 'MASTER PLAN';
+        const requiresMaterials = tujuan === 'MASTER PLAN' || tujuan === 'RAB';
 
-        if (!project || !project.namaProject || materialsInput.length === 0) {
-          throw new Error('Data project atau material kosong.');
+        if (!project || !project.namaProject) {
+          throw new Error('Nama project / judul dokumen tidak boleh kosong.');
+        }
+        if (requiresMaterials && materialsInput.length === 0) {
+          throw new Error('Data material tidak boleh kosong untuk ' + tujuan + '.');
         }
 
         const validMaterials = [];
@@ -205,7 +213,7 @@
           }
         });
 
-        if (validMaterials.length === 0) {
+        if (requiresMaterials && validMaterials.length === 0) {
           throw new Error('Tidak ada satupun material yang valid untuk disimpan.');
         }
 
@@ -214,6 +222,7 @@
         let projectId = existingProjectId;
 
         const photosInput = Array.isArray(project.fotos) ? project.fotos : [];
+        const detailKhusus = project.detailKhusus && typeof project.detailKhusus === 'object' ? project.detailKhusus : {};
 
         if (projectId) {
           const idx = projects.findIndex((p) => p['Project ID'] === projectId);
@@ -223,10 +232,12 @@
           projects[idx] = {
             ...projects[idx],
             'Nama Project': project.namaProject.trim().toUpperCase(),
+            'Tujuan': tujuan,
             'Tanggal Master Plan': project.tanggal,
             'Departemen': 'Engineering Dept.',
             'Tingkat Urgensi': Number(project.urgensi) || 5,
             'Keterangan Project': project.keterangan && project.keterangan.trim() !== '' ? project.keterangan.trim() : '-',
+            'Detail Khusus': detailKhusus,
             'Foto Bukti': photosInput,
             'Updated At': timestamp
           };
@@ -236,10 +247,12 @@
           projects.push({
             'Project ID': projectId,
             'Nama Project': project.namaProject.trim().toUpperCase(),
+            'Tujuan': tujuan,
             'Tanggal Master Plan': project.tanggal,
             'Departemen': 'Engineering Dept.',
             'Tingkat Urgensi': Number(project.urgensi) || 5,
             'Keterangan Project': project.keterangan && project.keterangan.trim() !== '' ? project.keterangan.trim() : '-',
+            'Detail Khusus': detailKhusus,
             'Foto Bukti': photosInput,
             'Created At': timestamp,
             'Updated At': timestamp
@@ -256,7 +269,7 @@
 
         return {
           success: true,
-          message: existingProjectId ? 'Master Plan berhasil diperbarui!' : 'Master Plan berhasil disimpan!'
+          message: existingProjectId ? `${tujuan} berhasil diperbarui!` : `${tujuan} berhasil disimpan!`
         };
       } catch (error) {
         return { success: false, message: error.message };
@@ -271,10 +284,12 @@
       const projectInfo = {
         'Project ID': found['Project ID'],
         'Nama Project': found['Nama Project'],
+        'Tujuan': found['Tujuan'] || 'MASTER PLAN',
         'Tanggal': found['Tanggal Master Plan'],
         'Departemen': found['Departemen'],
         'Urgensi': found['Tingkat Urgensi'],
         'Keterangan': found['Keterangan Project'],
+        'DetailKhusus': found['Detail Khusus'] || {},
         'Fotos': Array.isArray(found['Foto Bukti']) ? found['Foto Bukti'] : []
       };
 

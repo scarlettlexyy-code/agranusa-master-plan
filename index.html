@@ -143,7 +143,16 @@
         <!-- Project List -->
         <div class="glass-card rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
           <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white">
-            <h3 class="text-lg font-bold text-navy">Daftar Master Plan</h3>
+            <div>
+              <h3 class="text-lg font-bold text-navy">Daftar Dokumen &amp; Master Plan</h3>
+              <div id="filterPills" class="flex flex-wrap gap-1.5 mt-2">
+                <button type="button" onclick="setFilterTujuan('ALL')" data-filter="ALL" class="filter-pill px-3 py-1 rounded-full text-xs font-semibold bg-navy text-white transition">Semua</button>
+                <button type="button" onclick="setFilterTujuan('MASTER PLAN')" data-filter="MASTER PLAN" class="filter-pill px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Master Plan</button>
+                <button type="button" onclick="setFilterTujuan('RAB')" data-filter="RAB" class="filter-pill px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">RAB</button>
+                <button type="button" onclick="setFilterTujuan('MEMO')" data-filter="MEMO" class="filter-pill px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Memo</button>
+                <button type="button" onclick="setFilterTujuan('BERITA ACARA')" data-filter="BERITA ACARA" class="filter-pill px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Berita Acara</button>
+              </div>
+            </div>
             <div class="flex gap-2 w-full md:w-auto">
               <button onclick="initForm(); switchTab('form')" class="px-4 py-2 bg-navy hover:bg-slate-800 text-white rounded-lg transition text-xs md:text-sm font-semibold flex items-center justify-center gap-2 flex-1 md:flex-none">
                 <i class="fa-solid fa-plus text-gold"></i> <span>Buat Baru</span>
@@ -192,7 +201,17 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6">
               <div>
-                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Nama Project/Pekerjaan <span class="text-red-500">*</span></label>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Tujuan Pembuatan / Jenis Dokumen <span class="text-red-500">*</span></label>
+                <select id="p_tujuan" onchange="onTujuanChange()" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-navy outline-none transition text-sm font-semibold text-navy">
+                  <option value="MASTER PLAN">Master Plan Material</option>
+                  <option value="RAB">RAB (Rencana Anggaran Biaya)</option>
+                  <option value="MEMO">MEMO (Memo Internal)</option>
+                  <option value="BERITA ACARA">BERITA ACARA</option>
+                </select>
+              </div>
+
+              <div>
+                <label id="lbl_nama_project" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Nama Project/Pekerjaan <span class="text-red-500">*</span></label>
                 <input type="text" id="p_nama" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-navy focus:border-navy outline-none transition text-sm text-navy font-medium" placeholder="Contoh: Renovasi Pump Room">
               </div>
 
@@ -214,10 +233,13 @@
                 </div>
               </div>
 
-              <div class="md:col-span-2">
-                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Catatan/Keterangan Project</label>
-                <textarea id="p_keterangan" rows="2" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-navy outline-none transition text-sm resize-none" placeholder="Opsional..."></textarea>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Catatan/Keterangan Singkat</label>
+                <input type="text" id="p_keterangan" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-navy outline-none transition text-sm" placeholder="Opsional...">
               </div>
+
+              <!-- Dynamic Extra Fields per Tujuan -->
+              <div id="extraFieldsContainer" class="md:col-span-2 hidden"></div>
 
               <div class="md:col-span-2">
                 <div class="flex items-center justify-between mb-2">
@@ -240,7 +262,7 @@
             <div class="p-5 md:p-6 bg-white">
 
               <div class="flex flex-row justify-between items-center border-b border-slate-100 pb-4 mb-4 gap-4">
-                <h3 class="text-lg font-bold text-navy flex items-center"><i class="fa-solid fa-list-check text-navy mr-3"></i>Rincian Material</h3>
+                <h3 class="text-lg font-bold text-navy flex items-center"><i class="fa-solid fa-list-check text-navy mr-3"></i>Rincian Material <span id="matOptionalBadge" class="hidden ml-2 text-xs font-normal px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">Opsional</span></h3>
                 <button type="button" onclick="addMaterialRow()" class="px-4 py-2 md:py-2.5 bg-navy text-white rounded-xl shadow-md hover:bg-slate-800 text-xs md:text-sm font-semibold transition flex items-center gap-2">
                   <i class="fa-solid fa-plus text-gold"></i> <span class="hidden md:inline">Tambah Baris</span>
                 </button>
@@ -296,7 +318,10 @@
       <!-- Modal Header -->
       <div class="px-6 py-4 bg-white border-b border-slate-200 flex justify-between items-center z-10">
         <div>
-          <h2 class="text-xl font-bold text-navy" id="det_project_name">Nama Project</h2>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="det_project_tujuan" class="px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase bg-navy text-gold">MASTER PLAN</span>
+            <h2 class="text-xl font-bold text-navy" id="det_project_name">Nama Project</h2>
+          </div>
           <p class="text-xs text-slate-500 mt-1"><span id="det_project_id">PRJ-XXX</span> &bull; <span id="det_project_date">YYYY-MM-DD</span></p>
         </div>
         <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
@@ -316,6 +341,8 @@
             <p class="text-sm text-slate-700" id="det_project_note">-</p>
           </div>
         </div>
+
+        <div id="det_extra_section" class="hidden bg-white p-4 rounded-xl border border-slate-200 mb-6"></div>
 
         <h4 class="text-sm font-bold text-navy mb-3 px-1 md:hidden">Daftar Material</h4>
 
@@ -365,6 +392,15 @@
     let currentEditId = null;
     let uploadedPhotos = [];
     const MAX_PHOTOS = 5;
+    let activeFilterTujuan = 'ALL';
+    let lastDashboardData = null;
+
+    const TUJUAN_BADGES = {
+      'MASTER PLAN': 'bg-slate-800 text-gold border-slate-700',
+      'RAB': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      'MEMO': 'bg-sky-50 text-sky-700 border-sky-200',
+      'BERITA ACARA': 'bg-purple-50 text-purple-700 border-purple-200'
+    };
 
     document.addEventListener("DOMContentLoaded", () => {
       checkApiHealth();
@@ -463,7 +499,19 @@
       }
     }
 
+    function setFilterTujuan(tujuan) {
+      activeFilterTujuan = tujuan;
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        const isActive = btn.getAttribute('data-filter') === tujuan;
+        btn.className = isActive
+          ? 'filter-pill px-3 py-1 rounded-full text-xs font-semibold bg-navy text-white transition'
+          : 'filter-pill px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+      });
+      if (lastDashboardData) renderDashboard(lastDashboardData);
+    }
+
     function renderDashboard(data) {
+      lastDashboardData = data;
       document.getElementById('sumProject').innerText = data.summary.totalProject;
       document.getElementById('sumMaterial').innerText = data.summary.totalItem;
       document.getElementById('sumBiaya').innerText = formatRupiah(data.summary.totalBiaya);
@@ -472,10 +520,14 @@
       const tbody = document.getElementById('projectListBody');
       tbody.innerHTML = '';
 
-      if (data.list.length === 0) {
-        tbody.innerHTML = `<div class="p-8 text-center text-slate-400 bg-white md:bg-transparent">Belum ada data master plan.</div>`;
+      const filteredList = activeFilterTujuan === 'ALL'
+        ? data.list
+        : data.list.filter(row => (row['Tujuan'] || 'MASTER PLAN') === activeFilterTujuan);
+
+      if (filteredList.length === 0) {
+        tbody.innerHTML = `<div class="p-8 text-center text-slate-400 bg-white md:bg-transparent">Belum ada data dokumen.</div>`;
       } else {
-        data.list.forEach(row => {
+        filteredList.forEach(row => {
           const dateStr = formatDateLocal(row['Tanggal Master Plan'], { day: '2-digit', month: 'short', year: 'numeric' });
           const urg = Number(row['Urgensi Tertinggi']) || 0;
           const urgColor = urg >= 8
@@ -483,14 +535,17 @@
             : (urg >= 5 ? 'text-yellow-600 bg-yellow-50 border-yellow-200' : 'text-green-600 bg-green-50 border-green-200');
           const fCost = formatRupiah(row['Estimasi Biaya']);
           const safeId = escapeHtml(row['Project ID']);
+          const tujuan = row['Tujuan'] || 'MASTER PLAN';
+          const badgeClass = TUJUAN_BADGES[tujuan] || TUJUAN_BADGES['MASTER PLAN'];
 
           tbody.innerHTML += `
             <div class="flex flex-col md:grid md:grid-cols-[120px_1fr_110px_90px_140px_110px_250px] gap-2 md:gap-4 px-5 py-4 bg-white md:bg-transparent border-b border-slate-100 hover:bg-white transition items-stretch md:items-center">
 
               <div class="text-xs text-slate-400 font-medium mb-1 md:mb-0">${escapeHtml(dateStr)}</div>
               <div class="font-bold text-navy text-sm md:text-base leading-tight">
+                <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase border mr-1.5 align-middle ${badgeClass}">${escapeHtml(tujuan)}</span>
                 ${escapeHtml(row['Nama Project'])}
-                ${row['Jumlah Foto'] > 0 ? `<span class="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200 align-middle"><i class="fa-solid fa-camera text-gold"></i> ${row['Jumlah Foto']}</span>` : ''}
+                ${row['Jumlah Foto'] > 0 ? `<span class="ml-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200 align-middle"><i class="fa-solid fa-camera text-gold"></i> ${row['Jumlah Foto']}</span>` : ''}
               </div>
 
               <div class="flex justify-between md:contents text-sm">
@@ -541,6 +596,8 @@
       if (btn) btn.innerHTML = `<i class="fa-solid fa-save"></i> Simpan Master Plan`;
 
       document.getElementById('masterPlanForm').reset();
+      document.getElementById('p_tujuan').value = 'MASTER PLAN';
+      onTujuanChange();
       document.getElementById('p_tanggal').value = new Date().toISOString().split('T')[0];
       uploadedPhotos = [];
       renderPhotoPreviews();
@@ -548,6 +605,130 @@
       currentRowId = 0;
       for (let i = 0; i < 3; i++) addMaterialRow();
       calcTotalForm();
+    }
+
+    function onTujuanChange(prefill) {
+      const tujuan = document.getElementById('p_tujuan').value;
+      const container = document.getElementById('extraFieldsContainer');
+      const lblNama = document.getElementById('lbl_nama_project');
+      const optBadge = document.getElementById('matOptionalBadge');
+      const data = prefill || {};
+
+      if (tujuan === 'MEMO' || tujuan === 'BERITA ACARA') {
+        optBadge.classList.remove('hidden');
+      } else {
+        optBadge.classList.add('hidden');
+      }
+
+      if (tujuan === 'MASTER PLAN') {
+        lblNama.innerHTML = 'Nama Project/Pekerjaan <span class="text-red-500">*</span>';
+        container.classList.add('hidden');
+        container.innerHTML = '';
+        return;
+      }
+
+      container.classList.remove('hidden');
+
+      if (tujuan === 'RAB') {
+        lblNama.innerHTML = 'Nama Pekerjaan / Judul RAB <span class="text-red-500">*</span>';
+        container.innerHTML = `
+          <div class="p-4 rounded-xl bg-emerald-50/50 border border-emerald-200 grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-emerald-800 uppercase mb-1">Lokasi / Area Villa</label>
+              <input type="text" id="ext_rab_lokasi" value="${escapeHtml(data.lokasi || '')}" class="w-full px-3 py-2 bg-white border border-emerald-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-emerald-600" placeholder="Contoh: Villa 3 / Pump Room">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-emerald-800 uppercase mb-1">Estimasi Pengerjaan</label>
+              <input type="text" id="ext_rab_durasi" value="${escapeHtml(data.durasi || '')}" class="w-full px-3 py-2 bg-white border border-emerald-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-emerald-600" placeholder="Contoh: 5 Hari Kerja">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-emerald-800 uppercase mb-1">Penanggung Jawab (PIC)</label>
+              <input type="text" id="ext_rab_pic" value="${escapeHtml(data.pic || 'Engineering Dept.')}" class="w-full px-3 py-2 bg-white border border-emerald-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-emerald-600" placeholder="Nama PIC">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-emerald-800 uppercase mb-1">Biaya Jasa / Lainnya (Rp)</label>
+              <input type="text" id="ext_rab_jasa" value="${data.jasa ? new Intl.NumberFormat('id-ID').format(data.jasa) : ''}" oninput="formatInputRupiah(this)" class="w-full px-3 py-2 bg-white border border-emerald-200 rounded-lg text-sm text-right outline-none focus:ring-2 focus:ring-emerald-600" placeholder="0">
+            </div>
+          </div>
+        `;
+      } else if (tujuan === 'MEMO') {
+        lblNama.innerHTML = 'Perihal / Judul Memo <span class="text-red-500">*</span>';
+        container.innerHTML = `
+          <div class="p-4 rounded-xl bg-sky-50/50 border border-sky-200 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-sky-800 uppercase mb-1">Kepada (To)</label>
+              <input type="text" id="ext_memo_kepada" value="${escapeHtml(data.kepada || '')}" class="w-full px-3 py-2 bg-white border border-sky-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-sky-600" placeholder="Contoh: General Manager / Purchasing">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-sky-800 uppercase mb-1">Dari (From)</label>
+              <input type="text" id="ext_memo_dari" value="${escapeHtml(data.dari || 'Engineering Dept.')}" class="w-full px-3 py-2 bg-white border border-sky-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-sky-600" placeholder="Engineering Dept.">
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-xs font-semibold text-sky-800 uppercase mb-1">Isi Memo / Uraian Lengkap</label>
+              <textarea id="ext_memo_isi" rows="4" class="w-full px-3 py-2 bg-white border border-sky-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-sky-600" placeholder="Tuliskan isi surat memo secara jelas...">${escapeHtml(data.isiMemo || '')}</textarea>
+            </div>
+          </div>
+        `;
+      } else if (tujuan === 'BERITA ACARA') {
+        lblNama.innerHTML = 'Judul / Perihal Berita Acara <span class="text-red-500">*</span>';
+        container.innerHTML = `
+          <div class="p-4 rounded-xl bg-purple-50/50 border border-purple-200 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-purple-800 uppercase mb-1">Jenis Berita Acara</label>
+              <select id="ext_ba_jenis" class="w-full px-3 py-2 bg-white border border-purple-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-purple-600">
+                <option value="PEMERIKSAAN LAPANGAN" ${data.jenisBA === 'PEMERIKSAAN LAPANGAN' ? 'selected' : ''}>Pemeriksaan Lapangan</option>
+                <option value="SERAH TERIMA PEKERJAAN" ${data.jenisBA === 'SERAH TERIMA PEKERJAAN' ? 'selected' : ''}>Serah Terima Pekerjaan</option>
+                <option value="KERUSAKAN / KEJADIAN" ${data.jenisBA === 'KERUSAKAN / KEJADIAN' ? 'selected' : ''}>Kerusakan / Kejadian</option>
+                <option value="PEMELIHARAAN / PERBAIKAN" ${data.jenisBA === 'PEMELIHARAAN / PERBAIKAN' ? 'selected' : ''}>Pemeliharaan / Perbaikan</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-purple-800 uppercase mb-1">Lokasi / Area Kejadian</label>
+              <input type="text" id="ext_ba_lokasi" value="${escapeHtml(data.lokasi || '')}" class="w-full px-3 py-2 bg-white border border-purple-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-purple-600" placeholder="Contoh: Area Kolam Renang / Villa 2">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-purple-800 uppercase mb-1">Pihak Pertama (Engineering)</label>
+              <input type="text" id="ext_ba_pihak1" value="${escapeHtml(data.pihak1 || 'Engineering Dept.')}" class="w-full px-3 py-2 bg-white border border-purple-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-purple-600">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-purple-800 uppercase mb-1">Pihak Kedua (Saksi / Vendor / Dept.)</label>
+              <input type="text" id="ext_ba_pihak2" value="${escapeHtml(data.pihak2 || '')}" class="w-full px-3 py-2 bg-white border border-purple-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-purple-600" placeholder="Nama pihak kedua / saksi">
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-xs font-semibold text-purple-800 uppercase mb-1">Kronologi / Hasil Pemeriksaan / Uraian</label>
+              <textarea id="ext_ba_uraian" rows="4" class="w-full px-3 py-2 bg-white border border-purple-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-purple-600" placeholder="Jelaskan kronologi, kondisi lapangan, atau hasil serah terima...">${escapeHtml(data.uraian || '')}</textarea>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function collectDetailKhusus(tujuan) {
+      if (tujuan === 'RAB') {
+        return {
+          lokasi: (document.getElementById('ext_rab_lokasi')?.value || '').trim(),
+          durasi: (document.getElementById('ext_rab_durasi')?.value || '').trim(),
+          pic: (document.getElementById('ext_rab_pic')?.value || '').trim(),
+          jasa: parseRupiah(document.getElementById('ext_rab_jasa')?.value || '0')
+        };
+      }
+      if (tujuan === 'MEMO') {
+        return {
+          kepada: (document.getElementById('ext_memo_kepada')?.value || '').trim(),
+          dari: (document.getElementById('ext_memo_dari')?.value || '').trim(),
+          isiMemo: (document.getElementById('ext_memo_isi')?.value || '').trim()
+        };
+      }
+      if (tujuan === 'BERITA ACARA') {
+        return {
+          jenisBA: document.getElementById('ext_ba_jenis')?.value || 'PEMERIKSAAN LAPANGAN',
+          lokasi: (document.getElementById('ext_ba_lokasi')?.value || '').trim(),
+          pihak1: (document.getElementById('ext_ba_pihak1')?.value || '').trim(),
+          pihak2: (document.getElementById('ext_ba_pihak2')?.value || '').trim(),
+          uraian: (document.getElementById('ext_ba_uraian')?.value || '').trim()
+        };
+      }
+      return {};
     }
 
     function addMaterialRow() {
@@ -649,13 +830,16 @@
       btn.innerHTML = `<div class="loader w-4 h-4 border-2"></div> Menyimpan...`;
       btn.disabled = true;
 
+      const tujuan = document.getElementById('p_tujuan').value;
       const payload = {
         projectId: currentEditId,
         project: {
           namaProject: document.getElementById('p_nama').value,
+          tujuan: tujuan,
           tanggal: document.getElementById('p_tanggal').value,
           urgensi: document.getElementById('p_urgensi').value,
           keterangan: document.getElementById('p_keterangan').value,
+          detailKhusus: collectDetailKhusus(tujuan),
           fotos: uploadedPhotos
         },
         materials: []
@@ -674,8 +858,8 @@
         }
       });
 
-      if (payload.materials.length === 0) {
-        Swal.fire('Peringatan', 'Isi minimal 1 nama material.', 'warning');
+      if ((tujuan === 'MASTER PLAN' || tujuan === 'RAB') && payload.materials.length === 0) {
+        Swal.fire('Peringatan', `Isi minimal 1 nama material untuk ${tujuan}.`, 'warning');
         resetBtnState();
         return;
       }
@@ -724,6 +908,9 @@
       document.getElementById('pageTitle').innerText = 'Edit Master Plan';
       document.getElementById('btnSubmit').innerHTML = `<i class="fa-solid fa-save"></i> Perbarui Master Plan`;
 
+      const tujuan = res.project['Tujuan'] || 'MASTER PLAN';
+      document.getElementById('p_tujuan').value = tujuan;
+      onTujuanChange(res.project['DetailKhusus'] || {});
       document.getElementById('p_nama').value = res.project['Nama Project'];
       document.getElementById('p_tanggal').value = res.project['Tanggal'];
       document.getElementById('p_urgensi').value = String(res.project['Urgensi']);
@@ -734,7 +921,10 @@
       document.getElementById('materialRows').innerHTML = '';
       currentRowId = 0;
 
-      res.materials.forEach(mat => {
+      if (res.materials.length === 0) {
+        addMaterialRow();
+      } else {
+        res.materials.forEach(mat => {
         addMaterialRow();
         const row = document.getElementById(`row-${currentRowId}`);
         row.querySelector('.mat-nama').value = mat['Nama Material'];
@@ -743,7 +933,8 @@
         row.querySelector('.mat-harga').value = new Intl.NumberFormat('id-ID').format(mat['Harga Satuan']);
         row.querySelector('.mat-ket').value = (mat['Keterangan'] === '-' || mat['Keterangan'] === 'tidak terisi') ? '' : mat['Keterangan'];
         calcRow(currentRowId);
-      });
+        });
+      }
 
       calcTotalForm();
     }
@@ -761,6 +952,8 @@
     }
 
     function renderDetail(res, projectId) {
+      const tujuan = res.project['Tujuan'] || 'MASTER PLAN';
+      document.getElementById('det_project_tujuan').innerText = tujuan;
       document.getElementById('det_project_name').innerText = res.project['Nama Project'];
       document.getElementById('det_project_id').innerText = res.project['Project ID'];
       document.getElementById('det_project_date').innerText = formatDateLocal(res.project['Tanggal'], { day: '2-digit', month: 'long', year: 'numeric' });
@@ -770,7 +963,46 @@
       document.getElementById('det_project_urgency').innerHTML = `<span class="${uColor}">${urg}/10</span>`;
 
       const note = res.project['Keterangan'];
-      document.getElementById('det_project_note').innerText = note && note !== '-' ? note : 'Tidak ada catatan tambahan untuk project ini.';
+      document.getElementById('det_project_note').innerText = note && note !== '-' ? note : 'Tidak ada catatan tambahan untuk dokumen ini.';
+
+      const extraSec = document.getElementById('det_extra_section');
+      const dk = res.project['DetailKhusus'] || {};
+      if (tujuan === 'RAB') {
+        extraSec.classList.remove('hidden');
+        extraSec.innerHTML = `
+          <p class="text-xs text-slate-500 font-semibold uppercase mb-2">Informasi RAB</p>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+            <div><span class="text-xs text-slate-400 block">Lokasi</span><strong class="text-navy">${escapeHtml(dk.lokasi || '-')}</strong></div>
+            <div><span class="text-xs text-slate-400 block">Estimasi Pengerjaan</span><strong class="text-navy">${escapeHtml(dk.durasi || '-')}</strong></div>
+            <div><span class="text-xs text-slate-400 block">PIC</span><strong class="text-navy">${escapeHtml(dk.pic || '-')}</strong></div>
+            <div><span class="text-xs text-slate-400 block">Biaya Jasa / Lainnya</span><strong class="text-navy">${formatRupiah(dk.jasa || 0)}</strong></div>
+          </div>
+        `;
+      } else if (tujuan === 'MEMO') {
+        extraSec.classList.remove('hidden');
+        extraSec.innerHTML = `
+          <p class="text-xs text-slate-500 font-semibold uppercase mb-2">Detail Memo Internal</p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm mb-3">
+            <div><span class="text-xs text-slate-400 block">Kepada</span><strong class="text-navy">${escapeHtml(dk.kepada || '-')}</strong></div>
+            <div><span class="text-xs text-slate-400 block">Dari</span><strong class="text-navy">${escapeHtml(dk.dari || 'Engineering Dept.')}</strong></div>
+          </div>
+          <div><span class="text-xs text-slate-400 block mb-1">Isi Memo</span><p class="text-sm text-slate-700 whitespace-pre-line bg-slate-50 p-3 rounded-lg border border-slate-100">${escapeHtml(dk.isiMemo || '-')}</p></div>
+        `;
+      } else if (tujuan === 'BERITA ACARA') {
+        extraSec.classList.remove('hidden');
+        extraSec.innerHTML = `
+          <p class="text-xs text-slate-500 font-semibold uppercase mb-2">Detail Berita Acara (${escapeHtml(dk.jenisBA || '-')})</p>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm mb-3">
+            <div><span class="text-xs text-slate-400 block">Lokasi</span><strong class="text-navy">${escapeHtml(dk.lokasi || '-')}</strong></div>
+            <div><span class="text-xs text-slate-400 block">Pihak Pertama</span><strong class="text-navy">${escapeHtml(dk.pihak1 || '-')}</strong></div>
+            <div><span class="text-xs text-slate-400 block">Pihak Kedua</span><strong class="text-navy">${escapeHtml(dk.pihak2 || '-')}</strong></div>
+          </div>
+          <div><span class="text-xs text-slate-400 block mb-1">Kronologi / Hasil Pemeriksaan</span><p class="text-sm text-slate-700 whitespace-pre-line bg-slate-50 p-3 rounded-lg border border-slate-100">${escapeHtml(dk.uraian || '-')}</p></div>
+        `;
+      } else {
+        extraSec.classList.add('hidden');
+        extraSec.innerHTML = '';
+      }
 
       const tbody = document.getElementById('det_table_body');
       tbody.innerHTML = '';
@@ -891,10 +1123,12 @@
       try {
         const details = await AgranusaService.getProjectDetail(id);
         const project = details.project;
-        const materials = details.materials;
+        const materials = details.materials || [];
+        const tujuan = project['Tujuan'] || 'MASTER PLAN';
+        const dk = project['DetailKhusus'] || {};
 
-        if (!materials || materials.length === 0) {
-          throw new Error("Tidak ada data material untuk project ini.");
+        if ((tujuan === 'MASTER PLAN' || tujuan === 'RAB') && materials.length === 0) {
+          throw new Error("Tidak ada data material untuk dokumen ini.");
         }
 
         let totalBiaya = 0;
@@ -903,30 +1137,31 @@
         const urg = Number(project['Urgensi']) || 0;
         const urgColor = urg >= 8 ? '#dc2626' : (urg >= 5 ? '#ca8a04' : '#16a34a');
         const printDate = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+        const docDate = formatDateLocal(project['Tanggal'], { day: '2-digit', month: 'long', year: 'numeric' });
         const ketProj = project['Keterangan'] && project['Keterangan'] !== '-' ? project['Keterangan'] : '-';
 
         const rowsHtml = materials.map((m, idx) => `
           <tr>
-            <td style="padding: 10px 8px; border-bottom: 1px solid #eeeeee; text-align: center;">${idx + 1}</td>
-            <td style="padding: 10px 8px; border-bottom: 1px solid #eeeeee; text-align: left;">${escapeHtml(m['Nama Material'])}</td>
-            <td style="padding: 10px 8px; border-bottom: 1px solid #eeeeee; text-align: center;">${m['Jumlah']}</td>
-            <td style="padding: 10px 8px; border-bottom: 1px solid #eeeeee; text-align: center;">${escapeHtml(m['Satuan'])}</td>
-            <td style="padding: 10px 8px; border-bottom: 1px solid #eeeeee; text-align: right;">${formatRupiah(m['Harga Satuan'])}</td>
-            <td style="padding: 10px 8px; border-bottom: 1px solid #eeeeee; text-align: right;">${formatRupiah(m['Total Harga'])}</td>
-            <td style="padding: 10px 8px; border-bottom: 1px solid #eeeeee; text-align: left;">${escapeHtml(m['Keterangan'] || 'tidak terisi')}</td>
+            <td style="padding: 9px 8px; border-bottom: 1px solid #eeeeee; text-align: center;">${idx + 1}</td>
+            <td style="padding: 9px 8px; border-bottom: 1px solid #eeeeee; text-align: left;">${escapeHtml(m['Nama Material'])}</td>
+            <td style="padding: 9px 8px; border-bottom: 1px solid #eeeeee; text-align: center;">${m['Jumlah']}</td>
+            <td style="padding: 9px 8px; border-bottom: 1px solid #eeeeee; text-align: center;">${escapeHtml(m['Satuan'])}</td>
+            <td style="padding: 9px 8px; border-bottom: 1px solid #eeeeee; text-align: right;">${formatRupiah(m['Harga Satuan'])}</td>
+            <td style="padding: 9px 8px; border-bottom: 1px solid #eeeeee; text-align: right;">${formatRupiah(m['Total Harga'])}</td>
+            <td style="padding: 9px 8px; border-bottom: 1px solid #eeeeee; text-align: left;">${escapeHtml(m['Keterangan'] || 'tidak terisi')}</td>
           </tr>
         `).join('');
 
         const fotos = Array.isArray(project['Fotos']) ? project['Fotos'] : [];
         const photosPdfHtml = fotos.length > 0 ? `
-          <div style="margin-top: 22px; page-break-inside: avoid;">
-            <p style="margin: 0 0 10px 0; font-size: 10px; font-weight: bold; color: #555555; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #d4af37; padding-bottom: 4px;">
+          <div style="margin-top: 18px; page-break-inside: avoid;">
+            <p style="margin: 0 0 8px 0; font-size: 10px; font-weight: bold; color: #555555; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #d4af37; padding-bottom: 4px;">
               Dokumentasi / Foto Bukti Lapangan (${fotos.length} Foto)
             </p>
             <div style="display: flex; flex-wrap: wrap; gap: 10px;">
               ${fotos.map((f, i) => `
-                <div style="width: 155px; border: 1px solid #e2e8f0; padding: 4px; background: #fafafa;">
-                  <img src="${f.dataUrl}" style="width: 100%; height: 105px; object-fit: cover; display: block;" />
+                <div style="width: 150px; border: 1px solid #e2e8f0; padding: 4px; background: #fafafa;">
+                  <img src="${f.dataUrl}" style="width: 100%; height: 100px; object-fit: cover; display: block;" />
                   <div style="font-size: 8px; color: #666666; margin-top: 4px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(f.name || 'Foto ' + (i + 1))}</div>
                 </div>
               `).join('')}
@@ -934,71 +1169,215 @@
           </div>
         ` : '';
 
-        const wrapper = document.getElementById('pdfRenderWrapper');
-        wrapper.innerHTML = `
-          <div id="pdfContent" style="width: 277mm; background: #ffffff; padding: 14mm; font-family: Helvetica, Arial, sans-serif; color: #333333; font-size: 11px; box-sizing: border-box;">
-            <div style="text-align: center; margin-bottom: 22px;">
-              <h1 style="margin: 0 0 6px 0; font-size: 22px; color: #d4af37; letter-spacing: 4px; text-transform: uppercase; font-weight: bold;">Agranusa Signature Villa</h1>
-              <h2 style="margin: 0; font-size: 12px; color: #666666; font-weight: 300; letter-spacing: 3px; text-transform: uppercase;">Master Plan Material &mdash; ${escapeHtml(project['Departemen'] || 'Engineering Dept.')}</h2>
-            </div>
+        const materialTableHtml = materials.length > 0 ? `
+          <table style="width: 100%; border-collapse: collapse; margin-top: 10px;">
+            <thead>
+              <tr>
+                <th style="width: 5%; background: #fafafa; color: #555555; padding: 9px 8px; border-bottom: 2px solid #d4af37; font-size: 10px; text-transform: uppercase; text-align: center;">No</th>
+                <th style="width: 30%; background: #fafafa; color: #555555; padding: 9px 8px; border-bottom: 2px solid #d4af37; font-size: 10px; text-transform: uppercase; text-align: left;">Deskripsi Material / Uraian</th>
+                <th style="width: 8%; background: #fafafa; color: #555555; padding: 9px 8px; border-bottom: 2px solid #d4af37; font-size: 10px; text-transform: uppercase; text-align: center;">Qty</th>
+                <th style="width: 12%; background: #fafafa; color: #555555; padding: 9px 8px; border-bottom: 2px solid #d4af37; font-size: 10px; text-transform: uppercase; text-align: center;">Satuan</th>
+                <th style="width: 15%; background: #fafafa; color: #555555; padding: 9px 8px; border-bottom: 2px solid #d4af37; font-size: 10px; text-transform: uppercase; text-align: right;">Harga Satuan</th>
+                <th style="width: 15%; background: #fafafa; color: #555555; padding: 9px 8px; border-bottom: 2px solid #d4af37; font-size: 10px; text-transform: uppercase; text-align: right;">Total Harga</th>
+                <th style="width: 15%; background: #fafafa; color: #555555; padding: 9px 8px; border-bottom: 2px solid #d4af37; font-size: 10px; text-transform: uppercase; text-align: left;">Keterangan</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+              <tr>
+                <td colspan="4" style="font-weight: bold; color: #666666; border-top: 2px solid #d4af37; border-bottom: 2px solid #d4af37; padding: 10px 8px; font-size: 10px; text-align: right; padding-right: 20px;">
+                  TOTAL ITEM: ${materials.length}
+                </td>
+                <td style="font-weight: bold; color: #888888; border-top: 2px solid #d4af37; border-bottom: 2px solid #d4af37; padding: 10px 8px; font-size: 10px; text-transform: uppercase; text-align: right;">
+                  Subtotal Material
+                </td>
+                <td style="font-weight: bold; color: #1a1a1a; border-top: 2px solid #d4af37; border-bottom: 2px solid #d4af37; padding: 10px 8px; font-size: 12px; text-align: right;">
+                  ${formatRupiah(totalBiaya)}
+                </td>
+                <td style="border-top: 2px solid #d4af37; border-bottom: 2px solid #d4af37;"></td>
+              </tr>
+            </tbody>
+          </table>
+        ` : '';
 
-            <div style="border-top: 1px solid #d4af37; border-bottom: 1px solid #d4af37; padding: 10px 0; margin-bottom: 22px;">
-              <table style="width: 100%; border-collapse: collapse;">
+        let templateHtml = '';
+        let orientation = 'landscape';
+
+        if (tujuan === 'RAB') {
+          orientation = 'landscape';
+          const biayaJasa = Number(dk.jasa) || 0;
+          const grandTotal = totalBiaya + biayaJasa;
+          templateHtml = `
+            <div id="pdfContent" style="width: 277mm; background: #ffffff; padding: 14mm; font-family: Helvetica, Arial, sans-serif; color: #333333; font-size: 11px; box-sizing: border-box;">
+              <div style="text-align: center; margin-bottom: 18px;">
+                <h1 style="margin: 0 0 6px 0; font-size: 22px; color: #d4af37; letter-spacing: 4px; text-transform: uppercase; font-weight: bold;">Agranusa Signature Villa</h1>
+                <h2 style="margin: 0; font-size: 12px; color: #0f172a; font-weight: bold; letter-spacing: 3px; text-transform: uppercase;">Rencana Anggaran Biaya (RAB) &mdash; Engineering Dept.</h2>
+              </div>
+              <div style="border-top: 1px solid #d4af37; border-bottom: 1px solid #d4af37; padding: 10px 0; margin-bottom: 16px;">
+                <table style="width: 100%; border-collapse: collapse;">
+                  <tr>
+                    <td style="width: 16%; padding: 3px 8px; font-weight: 600; color: #888; font-size: 9px; text-transform: uppercase;">Nama Pekerjaan</td>
+                    <td style="width: 38%; padding: 3px 8px; font-weight: bold; color: #1a1a1a;">: ${escapeHtml(project['Nama Project'])}</td>
+                    <td style="width: 16%; padding: 3px 8px; font-weight: 600; color: #888; font-size: 9px; text-transform: uppercase; text-align: right;">No. RAB</td>
+                    <td style="width: 30%; padding: 3px 8px; font-weight: bold; color: #1a1a1a;">: ${escapeHtml(project['Project ID'])}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 3px 8px; font-weight: 600; color: #888; font-size: 9px; text-transform: uppercase;">Lokasi / Area</td>
+                    <td style="padding: 3px 8px; font-weight: bold; color: #1a1a1a;">: ${escapeHtml(dk.lokasi || '-')}</td>
+                    <td style="padding: 3px 8px; font-weight: 600; color: #888; font-size: 9px; text-transform: uppercase; text-align: right;">Tanggal RAB</td>
+                    <td style="padding: 3px 8px; font-weight: bold; color: #1a1a1a;">: ${escapeHtml(docDate)}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 3px 8px; font-weight: 600; color: #888; font-size: 9px; text-transform: uppercase;">Estimasi Waktu</td>
+                    <td style="padding: 3px 8px; font-weight: bold; color: #1a1a1a;">: ${escapeHtml(dk.durasi || '-')} (PIC: ${escapeHtml(dk.pic || '-')})</td>
+                    <td style="padding: 3px 8px; font-weight: 600; color: #888; font-size: 9px; text-transform: uppercase; text-align: right;">Urgensi</td>
+                    <td style="padding: 3px 8px; font-weight: bold; color: ${urgColor};">: ${urg}/10</td>
+                  </tr>
+                </table>
+              </div>
+              ${materialTableHtml}
+              <div style="margin-top: 10px; display: flex; justify-content: flex-end;">
+                <table style="width: 340px; border-collapse: collapse; font-size: 11px;">
+                  <tr><td style="padding: 4px 8px; color: #666;">Subtotal Material</td><td style="padding: 4px 8px; text-align: right; font-weight: bold;">${formatRupiah(totalBiaya)}</td></tr>
+                  <tr><td style="padding: 4px 8px; color: #666;">Biaya Jasa / Lainnya</td><td style="padding: 4px 8px; text-align: right; font-weight: bold;">${formatRupiah(biayaJasa)}</td></tr>
+                  <tr style="background: #0f172a; color: #ffffff;"><td style="padding: 8px; font-weight: bold; text-transform: uppercase;">Grand Total RAB</td><td style="padding: 8px; text-align: right; font-weight: bold; color: #d4af37; font-size: 13px;">${formatRupiah(grandTotal)}</td></tr>
+                </table>
+              </div>
+              ${photosPdfHtml}
+              <table style="width: 100%; margin-top: 28px; text-align: center; page-break-inside: avoid;">
                 <tr>
-                  <td style="width: 15%; padding: 4px 8px; font-weight: 600; color: #888888; text-transform: uppercase; font-size: 9px; letter-spacing: 1px;">Nama Project</td>
-                  <td style="width: 40%; padding: 4px 8px; font-weight: bold; color: #1a1a1a;">: ${escapeHtml(project['Nama Project'])}</td>
-                  <td style="width: 15%; padding: 4px 8px; font-weight: 600; color: #888888; text-transform: uppercase; font-size: 9px; letter-spacing: 1px; text-align: right;">No. Dokumen</td>
-                  <td style="width: 30%; padding: 4px 8px; font-weight: bold; color: #1a1a1a;">: ${escapeHtml(project['Project ID'])}</td>
-                </tr>
-                <tr>
-                  <td style="padding: 4px 8px; font-weight: 600; color: #888888; text-transform: uppercase; font-size: 9px; letter-spacing: 1px;">Keterangan</td>
-                  <td style="padding: 4px 8px; font-weight: bold; color: #1a1a1a;">: ${escapeHtml(ketProj)}</td>
-                  <td style="padding: 4px 8px; font-weight: 600; color: #888888; text-transform: uppercase; font-size: 9px; letter-spacing: 1px; text-align: right;">Tanggal Cetak</td>
-                  <td style="padding: 4px 8px; font-weight: bold; color: #1a1a1a;">: ${escapeHtml(printDate)}</td>
-                </tr>
-                <tr>
-                  <td style="padding: 4px 8px; font-weight: 600; color: #888888; text-transform: uppercase; font-size: 9px; letter-spacing: 1px;">Tingkat Urgensi</td>
-                  <td style="padding: 4px 8px; font-weight: bold; color: ${urgColor};">: ${urg}/10</td>
-                  <td colspan="2"></td>
+                  <td style="width: 33%;">Disusun Oleh,<br><br><br><br><strong>(${escapeHtml(dk.pic || 'Engineering Dept.')})</strong></td>
+                  <td style="width: 33%;">Diperiksa Oleh,<br><br><br><br><strong>(Purchasing / Finance)</strong></td>
+                  <td style="width: 33%;">Disetujui Oleh,<br><br><br><br><strong>(General Manager / Owner)</strong></td>
                 </tr>
               </table>
             </div>
-
-            <table style="width: 100%; border-collapse: collapse;">
-              <thead>
+          `;
+        } else if (tujuan === 'MEMO') {
+          orientation = 'portrait';
+          templateHtml = `
+            <div id="pdfContent" style="width: 190mm; background: #ffffff; padding: 14mm; font-family: Helvetica, Arial, sans-serif; color: #333333; font-size: 11px; box-sizing: border-box;">
+              <div style="text-align: center; border-bottom: 2px solid #d4af37; padding-bottom: 12px; margin-bottom: 18px;">
+                <h1 style="margin: 0 0 4px 0; font-size: 20px; color: #d4af37; letter-spacing: 3px; text-transform: uppercase; font-weight: bold;">Agranusa Signature Villa</h1>
+                <h2 style="margin: 0; font-size: 13px; color: #0f172a; font-weight: bold; letter-spacing: 4px; text-transform: uppercase;">Memorandum Internal</h2>
+              </div>
+              <table style="width: 100%; border-collapse: collapse; margin-bottom: 16px; background: #fafafa; border: 1px solid #e2e8f0;">
                 <tr>
-                  <th style="width: 5%; background: #fafafa; color: #555555; padding: 10px 8px; border-bottom: 2px solid #d4af37; font-size: 10px; text-transform: uppercase; text-align: center;">No</th>
-                  <th style="width: 30%; background: #fafafa; color: #555555; padding: 10px 8px; border-bottom: 2px solid #d4af37; font-size: 10px; text-transform: uppercase; text-align: left;">Deskripsi Material</th>
-                  <th style="width: 8%; background: #fafafa; color: #555555; padding: 10px 8px; border-bottom: 2px solid #d4af37; font-size: 10px; text-transform: uppercase; text-align: center;">Qty</th>
-                  <th style="width: 12%; background: #fafafa; color: #555555; padding: 10px 8px; border-bottom: 2px solid #d4af37; font-size: 10px; text-transform: uppercase; text-align: center;">Satuan</th>
-                  <th style="width: 15%; background: #fafafa; color: #555555; padding: 10px 8px; border-bottom: 2px solid #d4af37; font-size: 10px; text-transform: uppercase; text-align: right;">Harga Satuan</th>
-                  <th style="width: 15%; background: #fafafa; color: #555555; padding: 10px 8px; border-bottom: 2px solid #d4af37; font-size: 10px; text-transform: uppercase; text-align: right;">Total Harga</th>
-                  <th style="width: 15%; background: #fafafa; color: #555555; padding: 10px 8px; border-bottom: 2px solid #d4af37; font-size: 10px; text-transform: uppercase; text-align: left;">Keterangan</th>
+                  <td style="width: 18%; padding: 6px 10px; font-weight: bold; color: #666;">Nomor Memo</td>
+                  <td style="width: 32%; padding: 6px 10px; font-weight: bold;">: ${escapeHtml(project['Project ID'])}</td>
+                  <td style="width: 18%; padding: 6px 10px; font-weight: bold; color: #666;">Tanggal</td>
+                  <td style="width: 32%; padding: 6px 10px;">: ${escapeHtml(docDate)}</td>
                 </tr>
-              </thead>
-              <tbody>
-                ${rowsHtml}
                 <tr>
-                  <td colspan="4" style="font-weight: bold; color: #666666; border-top: 2px solid #d4af37; border-bottom: 2px solid #d4af37; padding: 12px 8px; font-size: 10px; text-align: right; padding-right: 20px;">
-                    TOTAL ITEM: ${materials.length}
-                  </td>
-                  <td style="font-weight: bold; color: #888888; border-top: 2px solid #d4af37; border-bottom: 2px solid #d4af37; padding: 12px 8px; font-size: 10px; text-transform: uppercase; text-align: right;">
-                    Total Estimasi Biaya
-                  </td>
-                  <td style="font-weight: bold; color: #1a1a1a; border-top: 2px solid #d4af37; border-bottom: 2px solid #d4af37; padding: 12px 8px; font-size: 12px; text-align: right;">
-                    ${formatRupiah(totalBiaya)}
-                  </td>
-                  <td style="border-top: 2px solid #d4af37; border-bottom: 2px solid #d4af37;"></td>
+                  <td style="padding: 6px 10px; font-weight: bold; color: #666;">Kepada</td>
+                  <td style="padding: 6px 10px; font-weight: bold;">: ${escapeHtml(dk.kepada || '-')}</td>
+                  <td style="padding: 6px 10px; font-weight: bold; color: #666;">Dari</td>
+                  <td style="padding: 6px 10px;">: ${escapeHtml(dk.dari || 'Engineering Dept.')}</td>
                 </tr>
-              </tbody>
-            </table>
-            ${photosPdfHtml}
-          </div>
-        `;
+                <tr>
+                  <td style="padding: 6px 10px; font-weight: bold; color: #666;">Perihal</td>
+                  <td colspan="3" style="padding: 6px 10px; font-weight: bold; color: #0f172a;">: ${escapeHtml(project['Nama Project'])} (Urgensi: <span style="color:${urgColor};">${urg}/10</span>)</td>
+                </tr>
+              </table>
+              <div style="line-height: 1.7; font-size: 11.5px; white-space: pre-line; margin-bottom: 16px; min-height: 80px;">${escapeHtml(dk.isiMemo || ketProj)}</div>
+              ${materialTableHtml}
+              ${photosPdfHtml}
+              <table style="width: 100%; margin-top: 32px; text-align: center; page-break-inside: avoid;">
+                <tr>
+                  <td style="width: 50%;">Hormat Kami,<br><br><br><br><strong>(${escapeHtml(dk.dari || 'Engineering Dept.')})</strong></td>
+                  <td style="width: 50%;">Mengetahui / Diterima Oleh,<br><br><br><br><strong>(${escapeHtml(dk.kepada || 'Management')})</strong></td>
+                </tr>
+              </table>
+            </div>
+          `;
+        } else if (tujuan === 'BERITA ACARA') {
+          orientation = 'portrait';
+          templateHtml = `
+            <div id="pdfContent" style="width: 190mm; background: #ffffff; padding: 14mm; font-family: Helvetica, Arial, sans-serif; color: #333333; font-size: 11px; box-sizing: border-box;">
+              <div style="text-align: center; border-bottom: 2px solid #d4af37; padding-bottom: 12px; margin-bottom: 18px;">
+                <h1 style="margin: 0 0 4px 0; font-size: 20px; color: #d4af37; letter-spacing: 3px; text-transform: uppercase; font-weight: bold;">Agranusa Signature Villa</h1>
+                <h2 style="margin: 0; font-size: 13px; color: #0f172a; font-weight: bold; letter-spacing: 2px; text-transform: uppercase;">Berita Acara ${escapeHtml(dk.jenisBA || '')}</h2>
+                <p style="margin: 4px 0 0 0; font-size: 10px; color: #666;">Nomor: ${escapeHtml(project['Project ID'])}</p>
+              </div>
+              <p style="line-height: 1.6; margin-bottom: 12px;">
+                Pada tanggal <strong>${escapeHtml(docDate)}</strong>, bertempat di <strong>${escapeHtml(dk.lokasi || 'Area Agranusa Signature Villa')}</strong>, telah dilaksanakan kegiatan/pemeriksaan terkait <strong>${escapeHtml(project['Nama Project'])}</strong> oleh pihak-pihak di bawah ini:
+              </p>
+              <table style="width: 100%; border-collapse: collapse; margin-bottom: 14px; background: #fafafa; border: 1px solid #e2e8f0;">
+                <tr>
+                  <td style="width: 24%; padding: 6px 10px; font-weight: bold; color: #555;">Pihak Pertama</td>
+                  <td style="padding: 6px 10px;">: ${escapeHtml(dk.pihak1 || 'Engineering Dept.')}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 6px 10px; font-weight: bold; color: #555;">Pihak Kedua / Saksi</td>
+                  <td style="padding: 6px 10px;">: ${escapeHtml(dk.pihak2 || '-')}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 6px 10px; font-weight: bold; color: #555;">Tingkat Urgensi</td>
+                  <td style="padding: 6px 10px; font-weight: bold; color: ${urgColor};">: ${urg}/10</td>
+                </tr>
+              </table>
+              <p style="margin: 0 0 6px 0; font-weight: bold; text-transform: uppercase; font-size: 10px; color: #555;">Uraian / Kronologi / Hasil Pemeriksaan:</p>
+              <div style="line-height: 1.7; font-size: 11px; white-space: pre-line; padding: 10px; border: 1px solid #e2e8f0; border-radius: 4px; margin-bottom: 14px;">${escapeHtml(dk.uraian || ketProj)}</div>
+              ${materialTableHtml}
+              ${photosPdfHtml}
+              <p style="margin-top: 16px; font-size: 10.5px;">Demikian Berita Acara ini dibuat dengan sebenar-benarnya untuk dapat dipergunakan sebagaimana mestinya.</p>
+              <table style="width: 100%; margin-top: 24px; text-align: center; page-break-inside: avoid;">
+                <tr>
+                  <td style="width: 33%;">Pihak Pertama,<br><br><br><br><strong>(${escapeHtml(dk.pihak1 || 'Engineering Dept.')})</strong></td>
+                  <td style="width: 33%;">Pihak Kedua,<br><br><br><br><strong>(${escapeHtml(dk.pihak2 || 'Saksi / Terkait')})</strong></td>
+                  <td style="width: 33%;">Mengetahui,<br><br><br><br><strong>(Management)</strong></td>
+                </tr>
+              </table>
+            </div>
+          `;
+        } else {
+          orientation = 'landscape';
+          templateHtml = `
+            <div id="pdfContent" style="width: 277mm; background: #ffffff; padding: 14mm; font-family: Helvetica, Arial, sans-serif; color: #333333; font-size: 11px; box-sizing: border-box;">
+              <div style="text-align: center; margin-bottom: 22px;">
+                <h1 style="margin: 0 0 6px 0; font-size: 22px; color: #d4af37; letter-spacing: 4px; text-transform: uppercase; font-weight: bold;">Agranusa Signature Villa</h1>
+                <h2 style="margin: 0; font-size: 12px; color: #666666; font-weight: 300; letter-spacing: 3px; text-transform: uppercase;">Master Plan Material &mdash; ${escapeHtml(project['Departemen'] || 'Engineering Dept.')}</h2>
+              </div>
+              <div style="border-top: 1px solid #d4af37; border-bottom: 1px solid #d4af37; padding: 10px 0; margin-bottom: 22px;">
+                <table style="width: 100%; border-collapse: collapse;">
+                  <tr>
+                    <td style="width: 15%; padding: 4px 8px; font-weight: 600; color: #888888; text-transform: uppercase; font-size: 9px; letter-spacing: 1px;">Nama Project</td>
+                    <td style="width: 40%; padding: 4px 8px; font-weight: bold; color: #1a1a1a;">: ${escapeHtml(project['Nama Project'])}</td>
+                    <td style="width: 15%; padding: 4px 8px; font-weight: 600; color: #888888; text-transform: uppercase; font-size: 9px; letter-spacing: 1px; text-align: right;">No. Dokumen</td>
+                    <td style="width: 30%; padding: 4px 8px; font-weight: bold; color: #1a1a1a;">: ${escapeHtml(project['Project ID'])}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 4px 8px; font-weight: 600; color: #888888; text-transform: uppercase; font-size: 9px; letter-spacing: 1px;">Keterangan</td>
+                    <td style="padding: 4px 8px; font-weight: bold; color: #1a1a1a;">: ${escapeHtml(ketProj)}</td>
+                    <td style="padding: 4px 8px; font-weight: 600; color: #888888; text-transform: uppercase; font-size: 9px; letter-spacing: 1px; text-align: right;">Tanggal Cetak</td>
+                    <td style="padding: 4px 8px; font-weight: bold; color: #1a1a1a;">: ${escapeHtml(printDate)}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 4px 8px; font-weight: 600; color: #888888; text-transform: uppercase; font-size: 9px; letter-spacing: 1px;">Tingkat Urgensi</td>
+                    <td style="padding: 4px 8px; font-weight: bold; color: ${urgColor};">: ${urg}/10</td>
+                    <td colspan="2"></td>
+                  </tr>
+                </table>
+              </div>
+              ${materialTableHtml}
+              ${photosPdfHtml}
+            </div>
+          `;
+        }
 
+        const wrapper = document.getElementById('pdfRenderWrapper');
+        wrapper.innerHTML = templateHtml;
+
+        const prefixMap = {
+          'MASTER PLAN': 'MASTER_PLAN',
+          'RAB': 'RAB',
+          'MEMO': 'MEMO',
+          'BERITA ACARA': 'BERITA_ACARA'
+        };
+        const filePrefix = prefixMap[tujuan] || 'DOKUMEN';
         const safeName = String(project['Nama Project']).replace(/[^a-zA-Z0-9]/g, '_');
         const todayStr = new Date().toISOString().split('T')[0];
-        const filename = `MASTER_PLAN_${safeName}_${todayStr}.pdf`;
+        const filename = `${filePrefix}_${safeName}_${todayStr}.pdf`;
 
         const element = document.getElementById('pdfContent');
         await html2pdf().set({
@@ -1006,7 +1385,7 @@
           filename: filename,
           image: { type: 'jpeg', quality: 0.98 },
           html2canvas: { scale: 2, useCORS: true },
-          jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+          jsPDF: { unit: 'mm', format: 'a4', orientation: orientation }
         }).from(element).save();
 
         wrapper.innerHTML = '';
